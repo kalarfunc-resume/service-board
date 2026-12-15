@@ -1,0 +1,201 @@
+/* ===== assets —— 公共资产页 =====
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ * 三个二级页共用一套样式：一张统计条 + 一张表。表格沿用 base 与 logs.css 的既有类，
+ * 这里只补本页专属的间距与单元格截断；类目切换走二级菜单，不做页内 tab。
+ */
+
+.assets-wrap {
+  padding: 16px 24px 24px;
+}
+
+.assets-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.asset-stat {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 120px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.asset-stat > span { color: var(--muted); font-size: 12px; }
+/* 数值与单位同一行、两端对齐：数值在左，单位「个项目」沉到卡片右下角 */
+.asset-stat-num {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.asset-stat-num b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.asset-stat-num em { color: var(--muted); font-size: 11px; font-style: normal; white-space: nowrap; }
+
+.asset-panel {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.015);
+  overflow: hidden;
+}
+
+.asset-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.asset-toolbar input[type="search"] {
+  flex: 0 1 340px;
+  min-width: 200px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+.asset-toolbar input[type="search"]:focus { outline: 1px solid #2a5fb0; }
+.asset-hint { color: var(--muted); font-size: 11.5px; }
+.asset-hint code { font-size: 11px; }
+
+.asset-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.asset-table th,
+.asset-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-size: 12.5px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.asset-table th { color: var(--muted); font-weight: 500; }
+.asset-table tbody tr:last-child td { border-bottom: 0; }
+.asset-table tbody tr:hover td { background: rgba(88, 166, 255, 0.05); }
+
+.asset-sub { margin-top: 3px; color: var(--muted); font-size: 11px; }
+.asset-static a {
+  display: inline-block;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+}
+.asset-static a:hover { border-color: #2a5fb0; }
+.asset-static .asset-sub { max-width: 220px; }
+.asset-desc,
+.asset-tools {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asset-empty { padding: 28px 12px !important; color: var(--muted); text-align: center; }
+.assets-wrap .hint { margin-top: 14px; }
+
+/* ---------- MCP 服务行：点击展开其注册的 MCP 与工具清单 ---------- */
+.mcp-row { cursor: pointer; }
+.mcp-row[aria-expanded="true"] td { background: rgba(88, 166, 255, 0.06); }
+.mcp-caret { display: inline-block; width: 14px; color: var(--muted); font-size: 11px; }
+.mcp-caret svg { display: block; transition: transform 0.15s ease; }
+.mcp-row[aria-expanded="true"] .mcp-caret svg { transform: rotate(90deg); }
+.mcp-row:hover .mcp-caret { color: var(--accent); }
+.mcp-detail-row[hidden] { display: none; }
+.mcp-detail-row > td { padding: 0 12px 14px !important; }
+.mcp-detail {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--accent);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.mcp-detail-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 11.5px; color: var(--muted); }
+.mcp-detail-meta b { color: var(--text); font-weight: 500; }
+.mcp-detail-note { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.mcp-detail-label { margin: 12px 0 8px; color: var(--muted); font-size: 11.5px; }
+/* 二维表格：序号 + 工具名逐行排布，替代原先各自成块的标签墙 */
+.mcp-tool-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.mcp-tool-table th,
+.mcp-tool-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  text-align: left;
+}
+.mcp-tool-table th { color: var(--muted); font-weight: 500; }
+.mcp-tool-table tbody tr:last-child td { border-bottom: 0; }
+.mcp-tool-table tbody tr:hover td { background: rgba(88, 166, 255, 0.05); }
+.mcp-tool-table .mcp-tool-idx {
+  width: 40px;
+  color: #5c6875;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.mcp-tool-table td code { font-size: 11px; }
+.mcp-detail-none { margin: 0; color: var(--muted); font-size: 12px; }
+
+/* ---------- 能力发现与登记（Skills / MCP 页顶部工具条 + MCP 覆盖编辑器） ---------- */
+.caps-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(88, 166, 255, 0.04);
+}
+.caps-bar-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.caps-bar-info b { font-size: 13px; }
+.caps-bar-info span { color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.caps-bar-info code { font-size: 11px; }
+.caps-bar-actions { display: flex; align-items: center; gap: 12px; }
+.caps-count { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.cap-editor { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; }
+.cap-editor-head { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11.5px; }
+.cap-state { color: var(--accent); }
+.cap-editor-body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.cap-ignore { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.cap-additional { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+.cap-additional textarea {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  resize: vertical;
+}
+.cap-editor-actions { display: flex; align-items: center; gap: 10px; }
+.cap-msg { color: var(--muted); font-size: 11px; }
+
+@media (max-width: 760px) {
+  .assets-wrap { padding: 12px 14px 20px; }
+  .asset-stat { flex: 1 1 100%; }
+  .asset-table { table-layout: auto; }
+  .asset-desc,
+  .asset-tools { max-width: 220px; }
+}

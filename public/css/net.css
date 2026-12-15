@@ -1,0 +1,190 @@
+/* ===== net —— 依赖网络（全景）与选中节点的上下游连线 =====
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ *
+ * 这块回答的是"谁复用谁"，不是"层级怎么落"：
+ *  - .net-*      依赖树勾「展示全景」时替换缩进树的那张网络图；
+ *  - .arch-links 分层图里选中某个节点时，把它与直接上下游连起来的曲线：
+ *                登记辖区的喇叭口垫在卡片下（--base），同一水平面的依赖线浮在卡片上（--top）。
+ *                登记卡 ↔ owner 的归属已由喇叭口表达，arch.syncArchLinks 会跳过这条边，
+ *                不再在喇叭线上叠一条蓝/青曲线。
+ * 两处的卡片宽高都由 JS 决定（net.js 的 NET_W/NET_H、arch.syncArchLinks 的实测值），
+ * 改这里的高度或内边距要同步改过去，否则曲线端点会错位。
+ */
+
+/* ---------- 依赖网络 ---------- */
+.net {
+  padding: 16px;
+  overflow: auto;
+  max-height: 74vh;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(63, 190, 200, 0.06), transparent 62%),
+    var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.net[hidden] { display: none; }
+
+/* 布点由 net.js 算好写进 style：画布尺寸固定，卡片全部绝对定位 */
+.net-canvas {
+  position: relative;
+  margin: 0 auto;
+}
+
+.net-edges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+/* 常态的边要压得很低：一百多根线全亮着就是一团毛线，得靠悬停把一段挑出来 */
+.net-edge {
+  fill: none;
+  stroke: rgba(88, 166, 255, 0.2);
+  stroke-width: 1.1;
+  transition: stroke 0.15s ease, opacity 0.15s ease;
+}
+.net-edge.is-on { stroke: rgba(63, 190, 200, 0.85); stroke-width: 1.8; }
+.net-edge.is-dim { opacity: 0.1; }
+/* 强依赖（requires）：橙色，和分层图的 .arch-link--strong 同一套语义 */
+.net-edge--strong { stroke: rgba(255, 138, 76, 0.5); stroke-dasharray: 5 3; }
+.net-edge--strong.is-on { stroke: rgba(255, 138, 76, 0.95); stroke-width: 1.8; }
+
+/* 卡片：宽度固定（与 net.js 的 NET_W 一致），名字超长省略，
+   否则一张长名字的卡会把整行布点撑歪 */
+.net-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 144px;   /* 与 net.js 的 NET_W 一致 */
+  height: 34px;
+  padding: 0 10px 0 12px;
+  background: linear-gradient(180deg, #1d242f, #171d26);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.net-node .svc-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 状态读法同分层图/依赖树：浅绿=正常、黄=异常、灰实线=离线/待加载、灰虚线=规划中 */
+.net-node.status-ready,
+.net-node.status-standby { border-color: rgba(126, 231, 135, 0.45); }
+.net-node.status-warming { border-color: rgba(88, 166, 255, 0.5); }
+.net-node.status-idle, .net-node.status-stopped, .net-node.status-unknown {
+  border-style: solid;
+  border-color: rgba(125, 133, 144, 0.5);
+}
+.net-node.status-offline { border-style: solid; border-color: rgba(110, 118, 129, 0.55); color: #9aa3ad; }
+.net-node.status-error {
+  border-color: rgba(242, 204, 96, 0.55);
+  outline: 1px solid rgba(242, 204, 96, 0.55);
+  outline-offset: 1px;
+  animation: card-alert 1.2s ease-in-out infinite;
+}
+/* 网络图里没有 .arch-card，规划中的虚线边框得自己写一份 */
+.net-node.status-planned { border-style: dashed; border-color: rgba(139, 148, 158, 0.5); color: var(--muted); }
+
+/* 被三个以上上游复用的底座：描边加重，一眼能看出"这是公共依赖" */
+.net-node--hub {
+  border-color: rgba(63, 190, 200, 0.5);
+  background: linear-gradient(180deg, #1b2830, #151f26);
+  box-shadow: 0 0 16px rgba(63, 190, 200, 0.08);
+}
+
+/* 复用次数：数字比数线快得多 */
+.net-in {
+  margin-left: auto;
+  flex: 0 0 auto;
+  min-width: 16px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(63, 190, 200, 0.16);
+  color: #4fd3dd;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.net-node.is-focus {
+  border-color: rgba(88, 166, 255, 0.9);
+  background: rgba(88, 166, 255, 0.14);
+  box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.3), 0 8px 20px rgba(0, 0, 0, 0.4);
+  z-index: 3;
+}
+.net-node.is-linked { border-color: rgba(63, 190, 200, 0.75); z-index: 2; }
+/* 压暗而不是隐藏：让人仍然知道"它在那儿，只是不在这条链上" */
+.net-node.is-dim { opacity: 0.32; }
+
+/* ---------- 分层图：选中节点的上下游连线 ---------- */
+/* 覆盖层要垫在卡片下面（z-index:-1）：负层仍在 .arch 自己的背景之上，
+   但会落到 .arch-layer 之下，曲线穿过别的卡片时不会把文字压住。
+   isolation 不能省：没有它 .arch 只是个普通定位元素，负层会被丢到祖先的层叠上下文里，
+   连 .arch 自己的不透明底色都盖在上面——曲线等于没画（实测就是这样丢的）。 */
+.arch {
+  position: relative;
+  isolation: isolate;
+}
+/* 显隐由 syncArchLinks() 写内联 style：这里不能写 display:none，
+   否则清空内联值后仍然不显示 */
+.arch-links {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+  overflow: visible;
+}
+/* 同排依赖线单独一层，浮在卡片上面：两张并排的卡中间只隔 8px，线垫在底下
+   会被途经的卡片整段盖住，看着像"线断了"。只有线（1.3px、半透明）上来，
+   喇叭口那块淡色填充仍留在 .arch-links 里，不会糊住卡片文字。 */
+.arch-links--top {
+  z-index: 2;
+}
+/* 浮在上层后要能压过卡片边框才读得出是"连过去了"：给同排线加一点外发光，
+   免得一条细线贴着卡片边缘时被当成卡片自身的描边 */
+.arch-links--top .arch-link-line {
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 2px rgba(10, 14, 20, 0.9));
+}
+
+/* 弱依赖（dependsOn）统一用蓝：不分上下游方向，读起来就是"有一条依赖关系"；
+   强弱靠线型区分——强依赖（requires 闭包）走橙虚线，见 .arch-link--strong */
+.arch-link-line {
+  fill: none;
+  stroke: rgba(88, 166, 255, 0.6);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+.arch-link-fill { fill: rgba(88, 166, 255, 0.06); }
+
+/* 强依赖（requires 闭包）：橙色虚线——和蓝色的弱依赖（dependsOn）拉开区分，
+   且跨层也不被抑制：点云资产库→ADB 这类"离了它起不来"的关系，一眼能读出来 */
+.arch-link-line.arch-link--strong { stroke: rgba(255, 138, 76, 0.85); stroke-width: 1.8; stroke-dasharray: 6 4; }
+
+/* 孤点（既没有上游也没有下游）：一圈虚线说明"它真的没有关系"。
+   只是提示，不是依赖线，所以用灰色虚线，别用蓝/青去冒充上下游 */
+.arch-link-solo {
+  fill: none;
+  stroke: rgba(139, 148, 158, 0.6);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 5;
+}
+
+/* 被连上的卡片：和线同色描边，视线才落得下来 */
+.arch-card.arch-card--linked {
+  border-color: rgba(63, 190, 200, 0.6);
+  box-shadow: 0 0 0 1px rgba(63, 190, 200, 0.2);
+}

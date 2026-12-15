@@ -1,0 +1,102 @@
+/* ===== history —— 服务卡变更历史弹窗（/registry 页的「历史」按钮） =====
+ * 快照由 src/services/defhistory.js 生成（写盘前的全文），这里只做查看与回滚。
+ */
+
+.reg-hist {
+  width: min(720px, calc(100vw - 48px));
+  max-height: min(80vh, 640px);
+}
+
+.reg-hist-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.reg-hist-empty {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.reg-hist-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reg-hist-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 13px;
+}
+
+.reg-hist-row.is-current {
+  border-color: var(--accent);
+}
+
+.reg-hist-time {
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.reg-hist-action {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.reg-hist-action--remove {
+  background: rgba(248, 81, 73, 0.16);
+  color: var(--err);
+}
+
+.reg-hist-action--restore {
+  background: var(--alert-soft);
+  color: var(--alert);
+}
+
+.reg-hist-size {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.reg-hist-btns {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.reg-hist-btns .btn {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.reg-hist-btns .btn.is-danger {
+  color: var(--err);
+  border-color: rgba(248, 81, 73, 0.4);
+}
+
+.reg-hist-view {
+  margin: 12px 0 0;
+  padding: 12px;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre;
+}

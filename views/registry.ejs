@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= pageTitle %></title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <%- include('partials/styles', { assetV: assetV }) %>
+</head>
+<%
+  // 统计直接在这里算：待补判定由后端 gapsOf 给出（按探活方式区分，口径与校验一致），
+  // 模板不再自己拼 !port || !logs || !healthPath——那会让 MySQL / wsl 这类卡常年亮红灯
+  const total = registry.services.length;
+  const withPort = registry.services.filter(function (s) { return s.port; }).length;
+  const withLogs = registry.services.filter(function (s) { return s.logSources.length; }).length;
+  const gaps = registry.services.filter(function (s) { return s.gaps.length; });
+  // 编辑表单要回填的字段（与 public/js/registry.js 的 collect() 一一对应）
+  const editable = registry.services.map(function (s) {
+    return {
+      id: s.id, name: s.name, kind: s.kind, layer: s.layer, domain: s.domain, order: s.order,
+      host: s.host, desc: s.desc,
+      port: {
+        mode: s.portMode, value: s.portMode === 'value' ? s.port : null,
+        label: s.portLabel, file: s.portFile, key: s.portKey, fallback: s.portFallback,
+      },
+      healthPath: s.healthPath, probeType: s.probeType, webPath: s.webPath,
+      logs: s.logSources.map(function (item) {
+        return item.shared
+          ? { mode: 'ref', service: item.owner }
+          : { mode: 'own', label: item.label, path: item.path };
+      }),
+      logsNav: s.logsNav, startScript: s.startScript, workDir: s.workDir,
+      // 停止方式三态由 servicedefs.stopModeOf() 反推，前端只负责按它显示哪几个输入
+      stopMode: s.stopMode, stopScript: s.stopScript, stopNote: s.stopNote,
+      startHint: s.startHint, dependsOn: s.dependsOn, requires: s.requires, needs: s.needs,
+      planned: s.planned, model: s.model, asset: s.asset,
+    };
+  });
+  // 注册密钥：每个服务一行（缺的也列出来，页面上要能看出"这个还没配"）
+  const keyItems = keys && Array.isArray(keys.items) ? keys.items : [];
+  const keyById = new Map(keyItems.map(function (k) { return [k.id, k]; }));
+  const keyMissing = keyItems.filter(function (k) { return k.status === 'missing'; }).length;
+  const keyRevoked = keyItems.filter(function (k) { return k.status === 'revoked'; }).length;
+  const payload = JSON.stringify({ services: editable, options: options }).replace(/</g, '\\u003c');
+%>
+<body class="has-nav registry-page">
+  <%- include('partials/nav', { active: 'registry' }) %>
+
+  <header class="topbar">
+    <div class="brand">
+      <div>
+        <h1>服务注册</h1>
+        <p class="sub">数据契约 <code>data/services/&lt;id&gt;.json</code>　——　一个服务一个文件，加服务 = 加文件，改完即时生效</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="timestamp">建议空端口 <b class="mono"><%= options.suggestPort || '—' %></b></span>
+      <% if (keyMissing || keyRevoked) { %>
+        <button type="button" class="btn ghost" data-role="ensureKeys"
+                title="给还没有密钥的服务各生成一把；已有的不动">补齐注册密钥<% if (keyMissing) { %>（缺 <%= keyMissing %>）<% } %></button>
+      <% } %>
+      <button type="button" class="btn" data-role="newService">＋ 新增服务</button>
+    </div>
+  </header>
+
+  <main class="registry-wrap">
+    <section class="reg-summary">
+      <div class="reg-stat"><span>已登记服务</span><b><%= total %></b></div>
+      <div class="reg-stat"><span>有端口</span><b><%= withPort %> / <%= total %></b></div>
+      <div class="reg-stat"><span>有日志源</span><b><%= withLogs %> / <%= total %></b></div>
+      <div class="reg-stat<%= gaps.length ? ' is-warn' : '' %>"><span>端口/探活/日志待补</span><b><%= gaps.length %></b></div>
+      <% if (gaps.length) { %>
+        <div class="reg-gap-detail"><%= gaps.map(function (s) { return s.id + '（缺 ' + s.gaps.join(' / ') + '）'; }).join('　') %></div>
+      <% } %>
+      <div class="reg-stat<%= registry.issues.length ? ' is-warn' : '' %>"><span>配置问题</span><b><%= registry.issues.length %></b></div>
+    </section>
+
+    <section class="reg-toolbar">
+      <input type="search" id="regSearch" class="reg-search" placeholder="搜索服务名 / id / 端口 / 日志路径…" autocomplete="off" />
+      <label class="checkbox" title="只看端口、探活路径、日志源有缺口的服务">
+        <input type="checkbox" id="onlyGap" /> 只看待补
+      </label>
+      <span class="reg-count" data-role="count"></span>
+      <span class="reg-tip">编辑即改文件；删除前会检查依赖与日志引用</span>
+    </section>
+
+    <div class="reg-table-wrap">
+      <table class="reg-table">
+        <thead>
+          <tr>
+            <th class="col-svc">服务</th>
+            <th class="col-kind">类型 / 层</th>
+            <th class="col-port">端口</th>
+            <th class="col-health">探活协议</th>
+            <th class="col-logs">日志地址</th>
+            <th class="col-boot">启停</th>
+            <th class="col-deps">依赖</th>
+            <th class="col-act">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% registry.services.forEach(function (s) { %>
+          <tr data-id="<%= s.id %>"
+              data-search="<%= [s.id, s.name, s.port, s.probeFormat, s.healthPath, s.startScript, s.logSources.map(function (l) { return l.path; }).join(' ')].join(' ').toLowerCase() %>"
+              data-gap="<%= s.gaps.length ? '1' : '0' %>">
+            <td class="col-svc">
+              <div class="reg-name">
+                <b><%= s.name %></b>
+                <span class="mono reg-id"><%= s.id %></span>
+                <% if (s.openUrl) { %>
+                  <a class="reg-open" href="<%= s.openUrl %>" target="_blank" rel="noopener"
+                     title="在浏览器打开 <%= s.openUrl %>">↗</a>
+                <% } %>
+                <% if (s.planned) { %><span class="reg-tag reg-tag--planned">规划中</span><% } %>
+                <% if (s.model) { %><span class="reg-tag">网关托管</span><% } %>
+                <% if (s.asset) { %><span class="reg-tag" title="资产展示窗口：demo 站由看板托管，本体是编译期资产，不进运行时调用链">资产窗口</span><% } %>
+                <% if (s.managed) { %><span class="reg-tag">worker</span><% } %>
+                <% const key = keyById.get(s.id); %>
+                <% if (!key || key.status === 'missing') { %>
+                  <span class="reg-tag reg-tag--warn" title="还调用不了看板：没有注册密钥">无密钥</span>
+                <% } else if (key.status === 'revoked') { %>
+                  <span class="reg-tag reg-tag--danger" title="密钥已吊销，换不到访问令牌">密钥吊销</span>
+                <% } %>
+              </div>
+              <div class="reg-file mono" title="<%= s.file %>"><%= s.file %></div>
+              <% if (s.desc) { %><div class="reg-desc" title="<%= s.desc %>"><%= s.desc %></div><% } %>
+            </td>
+            <td class="col-kind">
+              <span class="reg-kind"><%= s.kindLabel %></span>
+              <span class="reg-layer"><%= s.layer || '未分层' %><%= s.domain ? ` · ${s.domain}` : '' %></span>
+            </td>
+            <td class="col-port">
+              <% if (s.port) { %>
+                <% if (s.openUrl) { %>
+                  <a class="reg-port reg-port--link mono" href="<%= s.openUrl %>" target="_blank" rel="noopener"
+                     title="在浏览器打开 <%= s.openUrl %>"><%= s.port %> ↗</a>
+                <% } else { %>
+                  <span class="reg-port mono"><%= s.port %></span>
+                <% } %>
+                <% if (s.portMode === 'env') { %>
+                  <span class="reg-port-src" title="<%= s.portFile %>">.env · <%= s.portKey %><%= s.portFallback ? '（兜底 ' + s.portFallback + '）' : '' %></span>
+                <% } else { %>
+                  <span class="reg-port-src">固定值<%= s.portLabel ? ' · ' + s.portLabel : '' %></span>
+                <% } %>
+              <% } else { %>
+                <span class="reg-miss">未登记</span>
+              <% } %>
+            </td>
+            <td class="col-health mono">
+              <%# 探活统一由 dictionary.probes 的 template 出格式：HTTP /health、
+                  Redis · RESP PING、MySQL · 协议握手……模板与参数都只有这一处真源 %>
+              <% if (s.probeFormat) { %>
+                <span class="reg-probe-format" title="<%= s.probeHint || s.probeFormat %>"><%= s.probeFormat %></span>
+                <% if (s.probeType === 'http' && !s.healthPath) { %>
+                  <span class="reg-miss">路径缺省 /health</span>
+                <% } %>
+                <% if (s.probeType === 'wsl' && s.raw && s.raw.units && s.raw.units.length) { %>
+                  <span class="reg-port-src"><%= s.raw.units.join(' / ') %></span>
+                <% } else if (s.probeHint && s.probeType !== 'http') { %>
+                  <span class="reg-port-src" title="<%= s.probeHint %>"><%= s.probeHint %></span>
+                <% } %>
+                <% if (s.probeType === 'http' && s.host && s.host !== '127.0.0.1') { %>
+                  <span class="reg-port-src"><%= s.host %></span>
+                <% } %>
+              <% } else { %>
+                <span class="reg-miss">未登记</span>
+              <% } %>
+            </td>
+            <td class="col-logs">
+              <% if (!s.logSources.length) { %>
+                <span class="reg-miss">未登记</span>
+              <% } else { %>
+                <% s.logSources.slice(0, 3).forEach(function (log) { %>
+                  <div class="reg-log">
+                    <span class="reg-log-label"><%= log.label || '日志' %></span>
+                    <% if (log.shared) { %>
+                      <span class="mono reg-log-path">→ <%= log.owner %></span>
+                    <% } else { %>
+                      <span class="mono reg-log-path" title="<%= log.path %>"><%= log.path %></span>
+                    <% } %>
+                  </div>
+                <% }); %>
+                <% if (s.logSources.length > 3) { %>
+                  <div class="reg-log reg-log--more" title="<%= s.logSources.map(function (log) { return (log.label || '日志') + ' ' + (log.shared ? '→ ' + log.owner : log.path); }).join('\n') %>">还有 <%= s.logSources.length - 3 %> 条…</div>
+                <% } %>
+              <% } %>
+            </td>
+            <td class="col-boot">
+              <% if (s.startScript) { %>
+                <span class="mono reg-boot" title="<%= s.startScript %>"><%= s.startScript %></span>
+              <% } else if (s.model) { %>
+                <span class="reg-port-src">网关按需拉起</span>
+              <% } else if (s.planned) { %>
+                <span class="reg-port-src">规划中</span>
+              <% } else { %>
+                <span class="reg-miss">不可启停</span>
+              <% } %>
+            </td>
+            <td class="col-deps">
+              <% if (!s.dependsOn.length) { %>
+                <span class="reg-miss">—</span>
+              <% } else { %>
+                <% s.dependsOn.slice(0, 3).forEach(function (id) { %><span class="reg-dep" title="只画依赖关系，不代为启动（一键启动只拉强依赖）"><%= id %></span><% }); %>
+                <% if (s.dependsOn.length > 3) { %>
+                  <span class="reg-dep reg-dep--more" title="<%= s.dependsOn.slice(3).join('、') %>">+<%= s.dependsOn.length - 3 %></span>
+                <% } %>
+              <% } %>
+              <% if (s.requires.length) { %>
+                <div class="reg-req">强依赖：<%= s.requires.join('、') %></div>
+              <% } %>
+              <% if ((s.needs || []).length) { %>
+                <div class="reg-req" title="透过网关声明需要的运行期登记卡（模型 id）；模型未加载时没有卡片，属正常状态">穿透需要：<%= s.needs.join('、') %></div>
+              <% } %>
+            </td>
+            <td class="col-act">
+              <button type="button" class="btn ghost reg-act" data-act="edit" data-id="<%= s.id %>">编辑</button>
+              <button type="button" class="btn ghost reg-act" data-act="history" data-id="<%= s.id %>"
+                      title="这张卡历次保存/删除前的快照（data/history/services/），可回滚">历史</button>
+              <button type="button" class="btn ghost reg-act" data-act="keys" data-id="<%= s.id %>"
+                      title="这颗服务调用看板用的注册密钥：查看 / 轮换 / 吊销（OAuth 2.0 client_credentials）">密钥</button>
+              <button type="button" class="btn ghost reg-act reg-act--danger" data-act="delete" data-id="<%= s.id %>">删除</button>
+            </td>
+          </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if (registry.issues.length) { %>
+      <section class="reg-issues">
+        <h2>配置问题</h2>
+        <ul>
+          <% registry.issues.forEach(function (issue) { %>
+            <li class="reg-issue reg-issue--<%= issue.level %>">
+              <span class="mono"><%= issue.service || '全局' %></span><%= issue.text %>
+            </li>
+          <% }); %>
+        </ul>
+      </section>
+    <% } %>
+
+    <p class="hint">
+      服务定义是唯一事实：<code>data/services/&lt;id&gt;.json</code>（文件名 = id）。端口可以写固定值，
+      也可以指向别的工程 <code>.env</code> 里的键；日志写绝对路径，或引用别的服务（<code>{"service":"&lt;id&gt;"}</code>）。
+      新增/编辑只动这个文件，不用重启平台。
+    </p>
+  </main>
+
+  <%# ── 新增 / 编辑弹窗 ───────────────────────────────────────────── %>
+  <div class="reg-modal" id="regModal" hidden>
+    <form class="reg-form reg-form--editor" id="regForm" autocomplete="off">
+      <header class="reg-form-head">
+        <h2 data-role="formTitle">新增服务</h2>
+        <button type="button" class="reg-close" data-role="closeForm" title="关闭">×</button>
+      </header>
+
+      <div class="reg-form-body">
+        <%# ── 工程目录探测条：只做只读扫描，结果人工确认后才写入表单 ───────── %>
+        <div class="reg-infer">
+          <div>
+            <b>从工程目录探测</b>
+            <small>填工程目录后探测：启动脚本 / 端口 / 日志自动带入；依赖、模型、MCP 与 Skill 分别由依赖声明与「研发资产」页管理</small>
+          </div>
+          <div class="reg-infer-row">
+            <input type="text" data-role="inferDir" placeholder="{{PROJECTS_ROOT}}\Demo" />
+            <button type="button" class="btn ghost" data-role="inferBtn">探测并填入</button>
+          </div>
+          <p class="reg-infer-result" data-role="inferResult" hidden></p>
+        </div>
+
+        <fieldset>
+          <legend>1 · 标识与目录</legend>
+          <div class="reg-grid">
+            <label class="reg-field">
+              <span>服务 id <i>文件名 = id，全站唯一</i></span>
+              <input name="id" data-field="id" placeholder="demo-service" required />
+              <em class="reg-field-note" data-role="idHint"></em>
+            </label>
+            <label class="reg-field">
+              <span>显示名称</span>
+              <input name="name" data-field="name" placeholder="演示服务" required />
+            </label>
+            <label class="reg-field">
+              <span>工程目录 workDir</span>
+              <input name="workDir" data-field="workDir" placeholder="{{PROJECTS_ROOT}}\Demo" />
+            </label>
+            <label class="reg-field reg-field--wide">
+              <span>类型 kind <i>决定默认层与可用探活方式</i></span>
+              <select name="kind" data-field="kind" data-role="kind">
+                <% options.kinds.forEach(function (k) { %>
+                  <option value="<%= k.id %>"><%= k.label %>（<%= k.id %>）</option>
+                <% }); %>
+              </select>
+              <em class="reg-field-note" data-role="kindHint"></em>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>2 · 端口与探活协议</legend>
+          <div class="reg-grid">
+            <label class="reg-field">
+              <span>端口来源</span>
+              <select name="portMode" data-field="portMode" data-role="portMode">
+                <option value="value">固定端口</option>
+                <option value="env">从工程 .env 读</option>
+                <option value="none">没有端口（进程内 / 规划中）</option>
+              </select>
+            </label>
+            <label class="reg-field" data-role="portValueField">
+              <span>端口号 <i>建议空端口 <%= options.suggestPort || '—' %></i></span>
+              <input name="portValue" data-field="portValue" type="number" min="1" max="65535" placeholder="<%= options.suggestPort || 8080 %>" />
+            </label>
+            <label class="reg-field reg-field--wide" data-role="portEnvField">
+              <span>.env 文件路径</span>
+              <input name="portFile" data-field="portFile" placeholder="{{PROJECTS_ROOT}}\Demo\.env" />
+            </label>
+            <label class="reg-field" data-role="portEnvField">
+              <span>键名 key</span>
+              <input name="portKey" data-field="portKey" placeholder="APP_PORT" />
+            </label>
+            <label class="reg-field" data-role="portEnvField">
+              <span>兜底 fallback <i>.env 读不到时用它</i></span>
+              <input name="portFallback" data-field="portFallback" type="number" min="1" max="65535" />
+            </label>
+            <label class="reg-field">
+              <span>端口标签 label</span>
+              <input name="portLabel" data-field="portLabel" placeholder="Web 端口" />
+            </label>
+            <label class="reg-field">
+              <span>探活协议 <i>选项由类型限定，协议决定要不要路径 / 端口</i></span>
+              <select name="probeType" data-field="probeType" data-role="probeType">
+                <% options.probes.forEach(function (probe) { %>
+                  <option value="<%= probe.id %>" title="<%= probe.hint %>"><%= probe.label %></option>
+                <% }); %>
+              </select>
+            </label>
+            <label class="reg-field" data-role="healthPathField">
+              <span>HTTP 探活路径 healthPath</span>
+              <input name="healthPath" data-field="healthPath" placeholder="/health" />
+            </label>
+            <label class="reg-field reg-field--wide" data-role="probePreviewField">
+              <span>当前探活 <i>协议 + 参数一条写完，保存后列表也这么显示</i></span>
+              <output class="reg-probe-preview mono" data-role="probePreview">HTTP /health</output>
+            </label>
+          </div>
+          <p class="reg-kind-hint" data-role="portHint" hidden></p>
+          <p class="reg-kind-hint" data-role="probeHint"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>3 · 日志</legend>
+          <div class="reg-log-rows" data-role="logRows"></div>
+          <div class="reg-log-actions">
+            <button type="button" class="btn ghost" data-role="addLog">＋ 自有日志</button>
+            <button type="button" class="btn ghost" data-role="addLogRef">＋ 引用别的服务</button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>4 · 服务启停脚本</legend>
+          <div class="reg-grid">
+            <label class="reg-field reg-field--wide">
+              <span>启动脚本 control.start.script</span>
+              <input name="startScript" data-field="startScript" placeholder="{{PROJECTS_ROOT}}\Demo\run.ps1" />
+            </label>
+            <label class="reg-field">
+              <span>停止方式 control.stop</span>
+              <select name="stopMode" data-field="stopMode">
+                <option value="auto">默认强杀（不写 stop）</option>
+                <option value="script">优雅停机脚本</option>
+                <option value="off">禁止从看板停止（stop:false）</option>
+              </select>
+            </label>
+            <label class="reg-field reg-field--wide" data-role="stopScriptField">
+              <span>停止脚本 control.stop.script</span>
+              <input name="stopScript" data-field="stopScript" placeholder="{{PROJECTS_ROOT}}\Demo\stop.ps1" />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>5 · 上下游依赖</legend>
+          <%# 弱依赖 dependsOn：只画拓扑、不代为启动。强依赖 requires 放在第 6 组（必要依赖）。 %>
+          <div class="reg-deps-pick" data-role="depPicker" data-name="dependsOn">
+            <div class="reg-pick-head">
+              <p class="reg-pick-title">下游 dependsOn <i>弱依赖：画树 / 依赖穿透用，一键启动不会代它拉起</i></p>
+              <button type="button" class="btn ghost reg-pick-add" data-role="depAdd">＋ 添加下游</button>
+            </div>
+            <p class="reg-dep-empty" data-role="depEmpty">还没有添加下游服务</p>
+            <div class="reg-dep-list" data-role="depList" hidden></div>
+            <div class="reg-dep-pop" data-role="depPop" hidden>
+              <div class="reg-dep-pop-head">
+                <input type="search" class="reg-dep-search" data-role="depSearch"
+                       placeholder="搜索服务名 / id / 层 / 域…" autocomplete="off" />
+                <span class="reg-dep-pop-count" data-role="depCount"></span>
+                <button type="button" class="reg-close" data-role="depPopClose" title="收起（Esc）">×</button>
+              </div>
+              <div class="reg-dep-tree" data-role="depTree"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>6 · 必要依赖与模型能力</legend>
+          <div class="reg-deps-pick" data-role="depPicker" data-name="requires">
+            <div class="reg-pick-head">
+              <p class="reg-pick-title">强依赖 requires <i>离了它起不来：一键启动先拉，失败中止整条链路</i></p>
+              <button type="button" class="btn ghost reg-pick-add" data-role="depAdd">＋ 添加强依赖</button>
+            </div>
+            <p class="reg-dep-empty" data-role="depEmpty">还没有添加强依赖</p>
+            <div class="reg-dep-list" data-role="depList" hidden></div>
+            <div class="reg-dep-pop" data-role="depPop" hidden>
+              <div class="reg-dep-pop-head">
+                <input type="search" class="reg-dep-search" data-role="depSearch"
+                       placeholder="搜索服务名 / id / 层 / 域…" autocomplete="off" />
+                <span class="reg-dep-pop-count" data-role="depCount"></span>
+                <button type="button" class="reg-close" data-role="depPopClose" title="收起（Esc）">×</button>
+              </div>
+              <div class="reg-dep-tree" data-role="depTree"></div>
+            </div>
+          </div>
+          <div class="reg-grid reg-models">
+            <label class="reg-field reg-field--wide">
+              <span>模型穿透 needs <i>透过网关需要的模型 id；当前没加载也能写</i></span>
+              <input name="needs" data-field="needs" list="regModelIds" placeholder="paddleocr, qwen3-0.6b-instruct" />
+            </label>
+            <label class="reg-field">
+              <span>能力卡 · 必需模型 <i>打包时必带、不可取消</i></span>
+              <input name="modelsRequired" data-field="modelsRequired" list="regModelIds" placeholder="paddleocr" />
+            </label>
+            <label class="reg-field">
+              <span>能力卡 · 可选模型 <i>打包时勾选，推荐项预勾</i></span>
+              <input name="modelsOptional" data-field="modelsOptional" list="regModelIds" placeholder="qwen3-0.6b-instruct" />
+            </label>
+            <label class="reg-field reg-field--wide">
+              <span>能力卡说明 <i>可选：讲清这个边界为什么这么划</i></span>
+              <input name="modelsNote" data-field="modelsNote" placeholder="OCR 是硬需求，小模型只用于纠错" />
+            </label>
+          </div>
+          <datalist id="regModelIds">
+            <% (options.models || []).forEach(function (model) { %>
+              <option value="<%= model.id %>"><%= model.label %></option>
+            <% }); %>
+          </datalist>
+        </fieldset>
+
+        <fieldset>
+          <legend>7 · MCP 与 Skill 能力（只读）</legend>
+          <p class="hint">MCP 与 Skills 已由研发资产登记页独立管理，服务注册卡不再承载这类配置。
+            卡片右下角的 🔧 角标与详情的接入信息仍只读展示已登记能力；要增删改，去
+            <a href="/assets/mcp">研发资产 · MCP</a> 与 <a href="/assets/skills">Skills</a>。</p>
+          <div class="cap-readonly" data-cap-readonly>
+            <span data-cap-mcp>未登记 MCP</span>
+            <span data-cap-skills>未登记 Skill</span>
+          </div>
+        </fieldset>
+
+        <details class="reg-advanced">
+          <summary>高级配置（分类 / 排序 / 展示 / 说明）<small>不填也能注册，留空取类型默认值</small></summary>
+          <div class="reg-grid">
+            <label class="reg-field">
+              <span>层 layer</span>
+              <select name="layer" data-field="layer">
+                <option value="">按类型默认层</option>
+                <% options.layers.forEach(function (layer) { %>
+                  <option value="<%= layer %>"><%= layer %></option>
+                <% }); %>
+                <% (options.staleLayers || []).forEach(function (layer) { %>
+                  <option value="<%= layer %>"><%= layer %>（旧值）</option>
+                <% }); %>
+              </select>
+            </label>
+            <label class="reg-field">
+              <span>域 domain</span>
+              <select name="domain" data-field="domain">
+                <option value="">不分组</option>
+                <% options.domains.forEach(function (domain) { %>
+                  <option value="<%= domain %>"><%= domain %></option>
+                <% }); %>
+                <% (options.staleDomains || []).forEach(function (domain) { %>
+                  <option value="<%= domain %>"><%= domain %>（旧值）</option>
+                <% }); %>
+              </select>
+            </label>
+            <label class="reg-field">
+              <span>排序 order</span>
+              <input name="order" data-field="order" type="number" placeholder="1000" />
+            </label>
+            <label class="reg-field">
+              <span>主机 host</span>
+              <input name="host" data-field="host" placeholder="127.0.0.1" />
+            </label>
+            <label class="reg-field">
+              <span>Web 页面 webPath</span>
+              <input name="webPath" data-field="webPath" placeholder="/" />
+            </label>
+            <label class="reg-field">
+              <span>日志分类 logsNav <i>兼容字段，一般不用</i></span>
+              <select name="logsNav" data-field="logsNav">
+                <option value="">自成一类</option>
+                <% options.logNav.forEach(function (nav) { %>
+                  <option value="<%= nav.id %>"><%= nav.name %></option>
+                <% }); %>
+              </select>
+            </label>
+            <label class="reg-field reg-field--wide">
+              <span>停止提示 control.stop.note</span>
+              <input name="stopNote" data-field="stopNote" placeholder="停止按钮的悬停说明" />
+            </label>
+            <label class="reg-field reg-field--wide">
+              <span>启动提示 startHint</span>
+              <input name="startHint" data-field="startHint" placeholder="手动启动命令或注意事项" />
+            </label>
+            <label class="reg-field reg-field--wide">
+              <span>说明 desc <i>只写事实简介，设计取舍不写这里</i></span>
+              <textarea name="desc" data-field="desc" rows="2"></textarea>
+            </label>
+            <label class="reg-field reg-field--wide">
+              <span>注册分类</span>
+              <select name="regClass" data-field="regClass">
+                <option value="service">运行时服务（进调用链）</option>
+                <option value="asset-demo">资产展示窗口（如组件库 demo 站，不进调用链）</option>
+              </select>
+            </label>
+          </div>
+        </details>
+      </div>      <footer class="reg-form-foot">
+        <p class="reg-errors" data-role="errors" hidden></p>
+        <div class="reg-form-btns">
+          <button type="button" class="btn ghost" data-role="closeForm">取消</button>
+          <button type="submit" class="btn" data-role="submit">保存</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+
+  <%# ── 变更历史弹窗：快照在 servicedefs 写盘前生成，这里查看与回滚 ───────── %>
+  <div class="reg-modal" id="histModal" hidden>
+    <div class="reg-form reg-hist">
+      <header class="reg-form-head">
+        <h2>变更历史 · <span class="mono" data-role="histId"></span></h2>
+        <button type="button" class="reg-close" data-role="histClose" title="关闭">×</button>
+      </header>
+      <div class="reg-form-body">
+        <p class="reg-hist-note">
+          每次保存 / 删除 / 回滚前自动留一份快照（每服务最多 20 份，目录
+          <code>data/history/services/</code>）。回滚 = 快照全文原样写回，写前同样留快照，回滚本身可撤销。
+        </p>
+        <p class="reg-hist-empty" data-role="histEmpty" hidden>还没有快照：编辑或删除过这张卡之后，这里会留下变更前的全文。</p>
+        <div class="reg-hist-rows" data-role="histRows"></div>
+        <pre class="reg-hist-view" data-role="histView" hidden></pre>
+      </div>
+    </div>
+  </div>
+
+  <%# ── 注册密钥弹窗：服务调用看板的 client_credentials 凭据 ───────── %>
+  <div class="reg-modal" id="keyModal" hidden>
+    <div class="reg-form reg-keymodal">
+      <header class="reg-form-head">
+        <h2>注册密钥 · <span class="mono" data-role="keyId"></span></h2>
+        <button type="button" class="reg-close" data-role="keyClose" title="关闭">×</button>
+      </header>
+      <div class="reg-form-body">
+        <p class="reg-key-note">
+          这颗服务用下面这对凭据去 <code>POST /api/oauth/token</code>（OAuth 2.0 client_credentials）换
+          <code>access_token</code>，再带 <code>Authorization: Bearer …</code> 调用看板。
+          密钥只存在看板这一侧（<code>data/secrets/service-keys.json</code>）；轮换或吊销后，已发出的令牌立即失效。
+        </p>
+        <div class="reg-key-rows" data-role="keyRows"></div>
+        <pre class="reg-key-example" data-role="keyExample" hidden></pre>
+        <p class="reg-key-error" data-role="keyError" hidden></p>
+      </div>
+      <footer class="reg-form-foot">
+        <div class="reg-form-btns">
+          <button type="button" class="btn ghost" data-role="keyReveal">显示密钥</button>
+          <button type="button" class="btn ghost" data-role="keyEnsure">生成密钥</button>
+          <button type="button" class="btn ghost" data-role="keyRotate">轮换</button>
+          <button type="button" class="btn ghost reg-act--danger" data-role="keyRevoke">吊销</button>
+          <button type="button" class="btn" data-role="keyClose">关闭</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <%# 编辑回填用：服务定义的可编辑子集 + 下拉可选项 %>
+  <script type="application/json" id="regPayload"><%- payload %></script>
+  <script type="module" src="/static/js/uikit-bridge.js?v=<%= assetV %>"></script>
+  <script src="/static/js/registry.js?v=<%= assetV %>"></script>
+</body>
+</html>

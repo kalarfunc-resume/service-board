@@ -1,0 +1,51 @@
+/* ===== scrollbar —— 全局滚动条主题 =====
+ * 规划图（分层图）一屏放不下，纵向滚动条常年贴在右边；依赖树、日志、详情抽屉、
+ * 模型选择器里也各有一条。Windows 默认那条"浅灰凹槽 + 上下箭头"压在 #0d1117 上非常扎眼，
+ * 这里统一换成悬浮胶囊：槽透明、去掉箭头按钮、滑块比槽窄一圈，hover 提亮、按住转成 accent 蓝。
+ * 只改外观——宽度、滚动位置、滚动行为都不动，`scrollbar-gutter` 也不加（会改变布局宽度）。
+ */
+
+:root {
+  --sb-w: 10px;             /* 纵向 */
+  --sb-h: 10px;             /* 横向 */
+  --sb-thumb: #313c49;
+  --sb-thumb-hover: #46566c;
+  --sb-thumb-active: rgba(88, 166, 255, 0.6);
+}
+
+/* ---------- Chromium / WebKit ---------- */
+/* 不给 html 写 scrollbar-width / scrollbar-color：Chrome 121+ 一旦看到标准属性，
+   就会弃用下面这套自定义样式，退化成一条扁平的细条。 */
+::-webkit-scrollbar {
+  width: var(--sb-w);
+  height: var(--sb-h);
+}
+/* 槽透明：滑块直接浮在页面/面板底色上，不再是一条贯穿到底的灰带 */
+::-webkit-scrollbar-track { background: transparent; }
+/* Windows 上的上下箭头是两块浅灰小方块，是"简陋"的主要来源，直接抹掉 */
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+/* 透明边框 + content-box：滑块比槽窄 2px，四角全圆，读起来是一颗胶囊而不是一根方条 */
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3a4654, #2b3540) content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #4c5c70, #384657) content-box;
+}
+/* 按住拖动：换成 accent 蓝，和卡片选中/接口高亮同一套强调色 */
+::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, rgba(88, 166, 255, 0.72), var(--sb-thumb-active)) content-box;
+}
+/* 横向 + 纵向交汇处的那格方块，默认是灰底，透明掉 */
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* ---------- Firefox ---------- */
+/* 只认标准属性，且标准属性在 Chromium 里会顶掉上面那套，所以用 -moz-appearance
+   只对 Gecko 生效，别让 Chrome 走进来 */
+@supports (-moz-appearance: none) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sb-thumb) transparent;
+  }
+}

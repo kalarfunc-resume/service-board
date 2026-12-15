@@ -1,0 +1,16 @@
+{
+  "$doc": "本机路径示例。复制到 config/local.json 后改成自己的绝对路径；config/ 整目录不入库。看板本体读 config/board.json 与 data/，这份文件给维护脚本（启停 nginx / adb / 总线 SDK / 网关基准）提供机器相关的路径。占位符只是示例，必须替换成真实绝对路径。",
+  "paths": {
+    "projectsRoot": "{{PROJECTS_ROOT}}",
+    "assetsRoot": "{{ASSETS_ROOT}}",
+    "envRoot": "{{ENV_ROOT}}",
+    "nodeExe": "{{ENV_ROOT}}\\node\\node.exe",
+    "nginxRoot": "{{ENV_ROOT}}\\nginx",
+    "nginxSitesOut": "{{ENV_ROOT}}\\nginx\\conf\\sites\\services.conf",
+    "adbExe": "{{ENV_ROOT}}\\android-sdk\\platform-tools\\adb.exe",
+    "busSdkRoot": "{{PROJECTS_ROOT}}\\QuillIndex\\sdk",
+    "gatewayRoot": "{{PROJECTS_ROOT}}\\ZephyrLoom",
+    "reversePorts": []
+  },
+  "note": "反向隧道端口填在 paths.reversePorts；本机真值在 config/local.json。"
+}

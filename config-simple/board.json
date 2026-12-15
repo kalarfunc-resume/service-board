@@ -1,0 +1,7 @@
+{
+  "$doc": "平台监听地址模板。真机配置在本机 config/board.json（整目录 gitignore，不入库）：host/port/bus 从那里读；本文件不写任何端口或主机地址，缺失时由代码内固定回落值兜底。真实地址绝不能写回本文件；serviceAuth 的默认值可在此调整，真机以 config/board.json 为准。",
+  "serviceAuth": {
+    "enforce": true,
+    "tokenTtlSeconds": 3600
+  }
+}

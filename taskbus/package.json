@@ -1,0 +1,16 @@
+{
+  "name": "serviceboard-taskbus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "任务链最小骨架：task_head 并发链 + outbox + Redis 计数（独立于看板进程）",
+  "main": "demo.js",
+  "scripts": {
+    "demo": "node demo.js",
+    "observe": "node observer.js",
+    "selftest": "node tests/contract-selftest.js",
+    "test:observer": "node tests/observer-selftest.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

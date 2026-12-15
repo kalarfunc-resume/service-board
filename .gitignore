@@ -1,0 +1,25 @@
+node_modules/
+logs/
+# 本机真实数据整目录不入库：服务卡 / 词表 / 能力 / 日志规则 + 运行时状态（pid/port、
+# startedAt、写盘前快照、指标采样、安装包、密钥）。GitHub 上只留 data-simple/ 脱敏模板。
+/data/
+# 本机真实平台配置整目录不入库：board.json / daemon.json / local.json。
+# GitHub 上只留 config-simple/ 脱敏模板。
+/config/
+# 历史决策、沿革、盘点快照只留本机：入库 docs/ 只保留说明与契约。
+/docs-local/
+.env
+*.log
+# 工具缓存（浏览器自动化等），不是项目内容
+.playwright-cli/
+# 本地备份与 AI 工具的工作数据：不是项目内容，且可能含会话/环境信息
+/_backup_p3/
+/.codebuddy/
+# 浏览器可访问性快照与一次性检查脚本：临时产物
+/pkg-1.yaml
+/tmp-depscheck.js
+# taskbus 下的 node_modules 里有指回工程根的符号链接，入库会造成环
+taskbus/node_modules/
+
+# 本机实测采样数据（含真实端口 / 路径 / GPU 型号）：不是项目内容，不入库
+/scripts/dev/_gw.json

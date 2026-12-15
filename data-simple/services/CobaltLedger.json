@@ -1,0 +1,43 @@
+{
+  "id": "CobaltLedger",
+  "order": 2,
+  "name": "钴页簿",
+  "kind": "web",
+  "layer": "公共应用层",
+  "domain": "公共应用",
+  "host": "127.0.0.1",
+  "port": {
+    "value": 42389,
+    "label": "演示端口（真实值只在本地 data/）"
+  },
+  "healthPath": "/health",
+  "webPath": "/",
+  "dependsOn": [
+    "QuillIndex"
+  ],
+  "requires": [],
+  "related": [],
+  "dependencyFiles": [],
+  "logs": [
+    {
+      "label": "访问日志",
+      "path": "{{PROJECTS_ROOT}}\\CobaltLedger\\logs\\access.log"
+    }
+  ],
+  "workDir": "./CobaltLedger",
+  "installPath": "演示工程 {{PROJECTS_ROOT}}\\CobaltLedger（虚构项目，仅用于公开仓库展示）",
+  "startHint": ".\\ops\\start.ps1",
+  "desc": "公共应用层演示节点：条目台账与汇总视图。HTTP 接口 /api/cobalt/entries、/api/cobalt/summary；MCP 工具 ledger_entries、ledger_summary。下探苇索引做检索，最底层落在苔匣缓存。",
+  "control": {
+    "start": {
+      "script": "./ops/start.ps1",
+      "args": [],
+      "timeoutMs": 30000
+    },
+    "stop": {
+      "script": "./ops/stop.ps1",
+      "timeoutMs": 15000
+    },
+    "restart": true
+  }
+}

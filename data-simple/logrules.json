@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "note": "演示日志规则：路径指向虚构工程的占位符目录，真实路径只在本地 data/。",
+  "sources": [
+    {
+      "path": "{{PROJECTS_ROOT}}\\QuillIndex\\logs\\index.log",
+      "mode": "auto",
+      "window": 200,
+      "rules": [],
+      "groups": [
+        {
+          "name": "$1",
+          "pattern": "任务\\s+([A-Za-z0-9][\\w.-]*)",
+          "flags": ""
+        }
+      ]
+    }
+  ]
+}

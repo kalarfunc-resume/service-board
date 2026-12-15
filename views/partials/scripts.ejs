@@ -1,0 +1,21 @@
+<%#
+  前端脚本清单：经典脚本（不是 ES module），共用同一个全局作用域，
+  函数声明跨文件直接可见，所以顺序只影响"谁先执行首屏代码"：
+  main.js 必须最后。新增模块请新建 public/js/名字.js 并在这里登记。
+  uikit-bridge.js 是唯一以 ES module 加载的脚本：先于全部经典脚本声明，
+  负责注册 UIKit 组件并挂全局 UIKit API（接入口径见该文件头注释）。
+%>
+<script type="module" src="/static/js/uikit-bridge.js?v=<%= assetV %>"></script>
+<script src="/static/js/core.js?v=<%= assetV %>"></script>
+<script src="/static/js/view.js?v=<%= assetV %>"></script>
+<script src="/static/js/hud.js?v=<%= assetV %>"></script>
+<script src="/static/js/detail.js?v=<%= assetV %>"></script>
+<script src="/static/js/arch.js?v=<%= assetV %>"></script>
+<script src="/static/js/net.js?v=<%= assetV %>"></script>
+<script src="/static/js/tree.js?v=<%= assetV %>"></script>
+<script src="/static/js/expand.js?v=<%= assetV %>"></script>
+<script src="/static/js/render.js?v=<%= assetV %>"></script>
+<script src="/static/js/models.js?v=<%= assetV %>"></script>
+<script src="/static/js/control.js?v=<%= assetV %>"></script>
+<script src="/static/js/package.js?v=<%= assetV %>"></script>
+<script src="/static/js/main.js?v=<%= assetV %>"></script>

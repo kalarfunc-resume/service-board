@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= pageTitle %></title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <%- include('partials/styles', { assetV: assetV }) %>
+</head>
+<body class="has-nav logs-page">
+  <%- include('partials/nav', { active: active }) %>
+
+  <header class="topbar">
+    <div class="brand">
+      <div>
+        <h1><%= pageHeading || '聚合日志' %></h1>
+        <p class="sub" data-role="sub">
+          <% if (service.id === 'all') { %>
+            <%= allText %>
+          <% } else { %>
+            <%= service.name %><% if (service.host) { %>　<%= service.host %>:<%= service.port %><% } %>
+          <% } %>
+        </p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <label class="log-pick">等级
+        <select id="logLevel" title="按告警等级筛选：选 warn 就是 warn 及以上">
+          <option value="">全部等级</option>
+          <option value="debug">debug 及以上</option>
+          <option value="info">info 及以上</option>
+          <option value="warn">warn 及以上</option>
+          <option value="error">error 及以上</option>
+          <option value="fatal">仅 fatal</option>
+        </select>
+      </label>
+      <span class="timestamp" data-role="meta">—</span>
+    </div>
+  </header>
+
+  <main class="logs-wrap">
+    <% if (!categories.length) { %>
+      <p class="empty">
+        还没有服务配置日志源：在 <code>data/services/&lt;id&gt;.json</code> 给服务加 <code>logs</code> 字段后，这里会按分类列出。
+      </p>
+    <% } else { %>
+      <div class="log-toolbar">
+        <%# 一级：分类（所有日志 / 接入层 / 模型网关 …）。具体模型是二级，不在这里平铺 %>
+        <div class="tabs" data-role="categories">
+          <button class="tab<%= activeCategory === 'all' ? ' active' : '' %>" data-category="all"
+                  title="全部服务的日志按时间归并，行首标注服务名"><%= allLabel || '所有日志' %></button>
+          <% categories.forEach(function (group) { %>
+            <button class="tab<%= group.id === activeCategory ? ' active' : '' %>"
+                    data-category="<%= group.id %>"
+                    title="<%= group.desc || group.name %>"><%= group.name %></button>
+          <% }); %>
+        </div>
+        <div class="log-tools">
+          <%# 解析：关掉就是原始行（JSON 也原样）。规则本身出问题时，得能看见没被动过的原文 %>
+          <label class="switch log-switch" title="开启后按服务端规则解析：结构化（JSON）日志先读 level/time/message 字段，读不出来才用正则与内置识别。关闭 = 原始行">
+            <ui-switch data-role="parseToggle" checked></ui-switch>
+            <span>解析</span>
+          </label>
+          <button class="btn ghost icon-btn" data-role="ruleConfig"
+                  title="配置当前日志的分类页签与等级解析（也可以右键二级里的服务按钮）">
+            <svg ui-name="settings" size="15" aria-hidden="true" focusable="false"></svg>
+          </button>
+          <label>行数
+            <select id="lineCount">
+              <option value="100">100</option>
+              <option value="200" selected>200</option>
+              <option value="500">500</option>
+              <option value="1000">1000</option>
+            </select>
+          </label>
+          <button class="btn ghost log-pause" id="pauseBtn" aria-pressed="false" title="暂停后不再拉新日志，可以随意上下翻；文件仍在写入">暂停</button>
+          <button class="btn ghost" id="reloadBtn">立即刷新</button>
+        </div>
+      </div>
+
+      <%# 二级：分类下的具体服务/模型；三级（同一服务的多个文件）在 .src-strip %>
+      <div class="tabs tabs--sub" data-role="items" hidden></div>
+      <div class="src-strip" data-role="sources" hidden></div>
+      <%# 三级之一：一个日志源按规则拆出来的分组页签（网关日志 → 每个模型一个） %>
+      <div class="src-strip group-strip" data-role="groups" hidden></div>
+      <div class="log-notice" data-role="notice" hidden>
+        <span data-role="notice-text"></span>
+        <button type="button" class="log-notice-close" data-role="notice-close" aria-label="关闭提示" title="关闭提示">×</button>
+      </div>
+      <div class="log-view" id="logView" data-role="view">
+        <p class="log-hint">加载中…</p>
+      </div>
+      <p class="log-path" data-role="path"></p>
+      <p class="log-tip">
+        结构化日志（一行一个 JSON）优先按字段解析：level / severity / levelname / lvl、time / timestamp / ts、
+        message / msg / event，数值等级（pino 10~60、syslog 0~7、OTel 1~24）也能认；
+        字段缺了才退回正则与内置识别。行数左侧的齿轮配置分类页签与兜底规则，右键二级的服务按钮同样能打开；
+        关掉「解析」就是原始行；没有等级的行按 INFO 处理。
+      </p>
+    <% } %>
+  </main>
+
+  <script>
+    window.__LOG_PAGE__ = <%- JSON.stringify({
+      apiBase: apiBase || '/api/logs',
+      serviceId: service.id || 'all',
+      serviceName: service.name || '',
+      serviceHost: service.host || '',
+      servicePort: service.port || '',
+      category: activeCategory || 'all',
+      item: activeItem || '',
+      source: initialSource,
+      level: initialLevel,
+      allText: allText,
+      categories: categories.map(function (group) {
+        return {
+          id: group.id,
+          name: group.name,
+          items: (group.items || []).map(function (entry) {
+            return {
+              key: entry.key,
+              serviceId: entry.serviceId,
+              label: entry.label,
+              host: entry.host || '',
+              port: entry.port || '',
+              source: entry.source,
+              sources: (entry.sources || []).map(function (source) {
+                return { label: source.label || ('日志 ' + (source.index + 1)), path: source.path };
+              }),
+            };
+          }),
+        };
+      }),
+    }).replace(/</g, '\\u003c') %>;
+  </script>
+  <script type="module" src="/static/js/uikit-bridge.js?v=<%= assetV %>"></script>
+  <script src="/static/js/logrule.js?v=<%= assetV %>"></script>
+  <script src="/static/js/logs.js?v=<%= assetV %>"></script>
+</body>
+</html>

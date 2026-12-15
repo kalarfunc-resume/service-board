@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= pageTitle %></title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <%- include('partials/styles', { assetV: assetV }) %>
+</head>
+<body class="has-nav deps-page">
+  <%- include('partials/nav', { active: 'deps' }) %>
+
+  <header class="topbar">
+    <div class="brand">
+      <div>
+        <h1>依赖清单</h1>
+        <p class="sub">按语言 / 生态聚合各服务的清单文件　——　库 → 依赖它的服务</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="timestamp">聚合于 <b><%= deps.generatedText %></b></span>
+      <a class="btn ghost" href="/deps?force=1">重新聚合</a>
+    </div>
+  </header>
+
+  <main class="deps-wrap">
+    <section class="deps-summary">
+      <div class="dep-stat"><span>库总数</span><b><%= deps.totals.libs %></b></div>
+      <div class="dep-stat"><span>生态</span><b><%= deps.totals.ecosystems %></b></div>
+      <div class="dep-stat"><span>版本声明</span><b><%= deps.totals.entries %></b></div>
+      <div class="dep-stat"><span>已登记服务</span><b><%= deps.totals.covered %> / <%= deps.totals.auditable %></b></div>
+      <div class="dep-stat<%= deps.missing.length ? ' is-warn' : '' %>"><span>未登记清单</span><b><%= deps.missing.length %></b></div>
+    </section>
+
+    <section class="deps-toolbar">
+      <div class="deps-toolbar-row">
+        <input type="search" id="depSearch" class="dep-search" placeholder="搜索库名或服务…" autocomplete="off" />
+        <%# 视角切换 = ui-segmented（单选分段）：选项在 deps.js 里 UIKit 就绪后注入 %>
+        <ui-segmented data-role="viewSwitch"></ui-segmented>
+        <label class="checkbox" id="sharedWrap" title="只看被 2 个以上服务依赖的库——公共底座出问题影响面最大">
+          <ui-switch id="onlyShared"></ui-switch> 只看共享库
+        </label>
+        <span class="deps-count" data-role="count"></span>
+      </div>
+      <%# 生态 chips 是快速筛选：按依赖视图 = 只看该生态的库；按服务视图 = 只看声明了该生态清单的服务 %>
+      <div class="deps-chips" data-role="ecoFilter">
+        <button type="button" class="chip is-active" data-eco="all">全部 <b><%= deps.totals.libs %></b></button>
+        <% deps.ecosystems.forEach(function (eco) { %>
+          <button type="button" class="chip" data-eco="<%= eco.id %>"><%= eco.label %> <b><%= eco.libCount %></b></button>
+        <% }); %>
+      </div>
+    </section>
+
+    <% deps.ecosystems.forEach(function (eco) { %>
+      <section class="dep-group" data-eco="<%= eco.id %>" data-view="libs" data-role="group">
+        <header class="dep-group-head">
+          <h2><%= eco.label %></h2>
+          <span class="dep-meta"><%= eco.libCount %> 个库 · <%= eco.entryCount %> 条声明 · 清单格式 <%= eco.manifest %></span>
+        </header>
+        <table class="dep-table">
+          <thead>
+            <tr>
+              <th class="col-name" data-sort="lib"><span class="th-label">库</span><span class="th-dir" aria-hidden="true"></span></th>
+              <th class="col-ver" data-sort="ver"><span class="th-label">版本</span><span class="th-dir" aria-hidden="true"></span></th>
+              <th class="col-svc" data-sort="svc"><span class="th-label">服务</span><span class="th-dir" aria-hidden="true"></span></th>
+              <th class="col-num" data-sort="count" data-type="num" title="按依赖它的服务数排（数值大小，不是字典序）"><span class="th-label">数量</span><span class="th-dir" aria-hidden="true"></span></th>
+              <th class="col-scope" data-sort="scope"><span class="th-label">范围</span><span class="th-dir" aria-hidden="true"></span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <%# 一个（库, 版本）一条记录，不合并版本：合并后"哪个版本被谁依赖"无法区分。
+                数量 = 该版本被多少服务依赖（不是整库口径）。 %>
+            <% eco.libs.forEach(function (lib) { %>
+              <% lib.versions.forEach(function (ver) { %>
+                <tr data-lib="<%= lib.name.toLowerCase() %>" data-svc="<%= ver.services.join(' ').toLowerCase() %>" data-count="<%= ver.services.length %>">
+                  <td class="col-name"><span class="dep-lib"><%= lib.name %></span></td>
+                  <td class="col-ver mono"><%= ver.spec %></td>
+                  <td class="col-svc"><%= ver.services.join('、') %></td>
+                  <td class="col-num">
+                    <span class="badge<%= ver.services.length > 1 ? ' badge-hot' : '' %>"><%= ver.services.length %></span>
+                  </td>
+                  <td class="col-scope">
+                    <% ver.scopes.forEach(function (scope) { %><span class="scope scope-<%= scope %>"><%= scope %></span><% }); %>
+                  </td>
+                </tr>
+              <% }); %>
+            <% }); %>
+          </tbody>
+        </table>
+      </section>
+    <% }); %>
+
+    <section class="dep-group dep-by-service" data-view="svcs" data-role="svcgroup">
+      <header class="dep-group-head">
+        <h2>按服务</h2>
+        <span class="dep-meta">每份清单实际读出来的库　——　「零第三方依赖」是结论，不是漏登记</span>
+      </header>
+      <table class="dep-table dep-svc-table">
+        <thead>
+          <tr>
+            <th class="col-svc-name" data-sort="svc"><span class="th-label">服务</span><span class="th-dir" aria-hidden="true"></span></th>
+            <th class="col-eco" data-sort="eco"><span class="th-label">生态</span><span class="th-dir" aria-hidden="true"></span></th>
+            <th class="col-file" data-sort="file"><span class="th-label">清单</span><span class="th-dir" aria-hidden="true"></span></th>
+            <th class="col-num" data-sort="count" data-type="num" title="按读出来的库数排（数值大小，不是字典序）"><span class="th-label">库数</span><span class="th-dir" aria-hidden="true"></span></th>
+            <th data-sort="libs"><span class="th-label">依赖</span><span class="th-dir" aria-hidden="true"></span></th>
+          </tr>
+        </thead>
+      <tbody>
+        <% deps.services.filter(function (item) { return item.manifests.length; }).forEach(function (item) { %>
+          <tr data-svc="<%= (item.name + ' ' + item.id).toLowerCase() %>" data-lib="<%= item.libs.map(function (l) { return l.name.toLowerCase(); }).join(' ') %>"
+              data-eco="<%= item.manifests.map(function (m) { return m.ecosystem; }).join(' ') %>"
+              data-count="<%= item.libs.length %>">
+              <td class="col-svc-name"><b><%= item.name %></b> <span class="mono"><%= item.id %></span></td>
+              <td class="col-eco">
+                <% item.manifests.forEach(function (m) { %><span class="scope scope-runtime"><%= m.ecosystem %></span><% }); %>
+              </td>
+              <td class="col-file mono">
+                <% item.manifests.forEach(function (m) { %>
+                  <div title="<%= m.file %>">
+                    <%= m.file.split('\\').pop() %>
+                    <% if (!m.ok) { %><span class="dep-err"><%= m.error || '解析失败' %></span><% } %>
+                  </div>
+                <% }); %>
+              </td>
+              <td class="col-num"><span class="badge<%= item.libs.length > 1 ? ' badge-hot' : '' %>"><%= item.libs.length %></span></td>
+              <td class="col-libs">
+                <% if (!item.libs.length) { %>
+                  <span class="dep-none"><%= item.manifests.some(function (m) { return m.ok; }) ? '零第三方依赖（只用标准库）' : '清单读不出来' %></span>
+                <% } else { %>
+                  <% item.libs.forEach(function (l) { %><span class="dep-dep" title="<%= l.ecosystem %> · <%= l.spec %> · <%= l.scope %>"><%= l.name %></span><% }); %>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="dep-group dep-missing" data-role="group">
+      <header class="dep-group-head">
+        <h2>未登记依赖清单</h2>
+        <span class="dep-meta">漏洞审计的盲区：这些服务有代码，却没有可读的清单文件</span>
+      </header>
+      <% if (!deps.missing.length) { %>
+        <p class="empty">所有已落地的服务都登记了清单，覆盖完整。</p>
+      <% } else { %>
+        <ul class="dep-missing-list">
+          <% deps.services.forEach(function (item) { %>
+            <% if (deps.missing.indexOf(item.id) === -1) return; %>
+            <li>
+              <b><%= item.name %></b><span class="mono"><%= item.id %></span>
+              <% item.manifests.forEach(function (m) { %>
+                <span class="dep-err"><%= m.file %>：<%= m.error || '无法解析' %></span>
+              <% }); %>
+            </li>
+          <% }); %>
+        </ul>
+        <p class="hint">
+          在该服务条目里加 <code>dependencyFiles</code> 即可，示例见 <code>data/services/web.json</code>：
+          <code>[{ "ecosystem": "npm", "file": "{{PROJECTS_ROOT}}\\Demo\\package.json" }]</code>
+        </p>
+      <% } %>
+      <% if (deps.planned.length) { %>
+        <p class="hint">
+          另有 <%= deps.planned.length %> 个规划中的服务（暂无代码，没有清单可登记）：<%= deps.planned.join('、') %>
+        </p>
+      <% } %>
+      <% if (deps.binaries.length) { %>
+        <p class="hint">
+          另有 <%= deps.binaries.length %> 个服务不是语言工程，没有清单可读，按安装版本审计（<code>dependencyMode: "binary"</code>）：<%= deps.binaries.join('、') %>
+        </p>
+      <% } %>
+    </section>
+
+    <% if (deps.issues.length) { %>
+      <section class="dep-group" data-role="group">
+        <header class="dep-group-head">
+          <h2>清单问题</h2>
+          <span class="dep-meta"><%= deps.issues.length %> 条</span>
+        </header>
+        <ul class="dep-missing-list">
+          <% deps.issues.forEach(function (issue) { %>
+            <li><span class="dep-err"><%= issue.text %></span></li>
+          <% }); %>
+        </ul>
+      </section>
+    <% } %>
+
+    <p class="hint">
+      本期只做清单层面的聚合：不联网、不查 CVE、不展开 lock 文件里的完整依赖树。
+      下一步接入 OSV / GitHub Advisory 后，这张表就是漏洞命中的落点。
+    </p>
+  </main>
+
+  <script type="module" src="/static/js/uikit-bridge.js?v=<%= assetV %>"></script>
+  <script src="/static/js/deps.js?v=<%= assetV %>"></script>
+</body>
+</html>

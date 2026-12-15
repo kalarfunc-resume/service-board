@@ -1,0 +1,289 @@
+/* ===== mcp —— 节点上的 MCP 角标动效 / 说明浮层 + 详情里的接入块 =====
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ *
+ * 卡片（.arch-card / .svc）悬停时分两步，全程纯 CSS、不发请求、不占布局：
+ *  1. 鼠标一进节点：扳手隐去，蓝色胶囊从右（扳手原位）往左展开把文本圈住。
+ *     圈内底色与卡片其它地方不同，展开到位后轻轻膨胀收缩；扳手一消失，
+ *     右缘那根「就地展开」竖条就不再和它挤同一个槽位。
+ *  2. 停留约 0.45s：才浮出这个服务的 MCP 说明（传输 / 接入 / 工具 / 怎么用 / 前置），
+ *     鼠标只是掠过不会弹出一大块。完整接入信息仍在详情抽屉里。
+ */
+
+/* ---------- 扳手角标（静止态） ---------- */
+/* 和快捷开关（.quick）同处 .card-actions 一行：同一尺寸、同一圆角方块、同一基线。
+   刻意不写 position:relative —— .mcp-tip 是绝对定位的，containing block 要落到
+   卡片本身（.arch-card/.svc 都是 relative），才能锚在卡片左下而不被 22px 角标挤出去。 */
+.mcp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #cfe2ff;
+  line-height: 1;
+  opacity: 0.6;
+  cursor: help;
+  transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+/* 卡片 hover 时只回到半透明（不跟启停开关抢注意力），指着它才全亮 */
+.arch-card:hover .mcp,
+.svc:hover .mcp,
+.mcp:focus-visible { opacity: 1; }
+.mcp:hover {
+  background: rgba(88, 166, 255, 0.16);
+  border-color: rgba(88, 166, 255, 0.55);
+  color: #79c0ff;
+}
+.mcp-icon {
+  width: 13px;
+  height: 13px;
+  display: block;
+  transition: opacity 0.18s ease, transform 0.26s ease;
+}
+
+/* ---------- 悬停瞬间：扳手隐去，胶囊向左展开把文本圈住 ---------- */
+/* 扳手连同它的方框一起消失，且 pointer-events 让出右缘槽位；
+   原来的 22px 仍留在 flex 流里占位（视觉上已不占），免得「↗ 打开」在 hover 时横跳。
+   不用 visibility:hidden / opacity 链，是因为说明浮层虽是兄弟节点，也要保证不被连带影响。 */
+.arch-card.has-mcp:hover .mcp,
+.svc.has-mcp:hover .mcp,
+.arch-card:has(.mcp:focus-visible) .mcp,
+.svc:has(.mcp:focus-visible) .mcp {
+  opacity: 0;
+  background: transparent;
+  border-color: transparent;
+  pointer-events: none;
+}
+.arch-card.has-mcp:hover .mcp-icon,
+.svc.has-mcp:hover .mcp-icon,
+.arch-card:has(.mcp:focus-visible) .mcp-icon,
+.svc:has(.mcp:focus-visible) .mcp-icon { opacity: 0; transform: scale(0.3) rotate(-30deg); }
+
+/* 胶囊：从状态灯之后一直铺到右缘展开竖条之前，刚好把整段文字「圈」进去。
+   绝对定位不撑卡片；transform-origin:right 让它读起来是从扳手那头往左长出来的。 */
+.mcp-ring {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 30px;
+  right: 24px;
+  border: 1px solid rgba(88, 166, 255, 0.55);
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(88, 166, 255, 0.21), rgba(88, 166, 255, 0.08));
+  box-shadow: inset 0 0 12px rgba(88, 166, 255, 0.14), 0 0 14px rgba(88, 166, 255, 0.1);
+  opacity: 0;
+  transform: scaleX(0.02);
+  transform-origin: right center;
+  transition: transform 0.34s cubic-bezier(0.16, 0.84, 0.28, 1.1), opacity 0.16s ease;
+  pointer-events: none;
+}
+/* 扳手原位置留一颗小珠子，胶囊看着像从那一点长出来 */
+.mcp-ring::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 9px rgba(88, 166, 255, 0.75);
+  transform: translateY(-50%);
+}
+/* 圈内文字、「↗ 打开」要浮在蓝色底之上；圈外（状态灯、右缘竖条）保持卡片原底色 */
+.arch-card.has-mcp .arch-card-text,
+.svc.has-mcp .svc-text { position: relative; z-index: 1; }
+.arch-card.has-mcp .card-actions,
+.svc.has-mcp .card-actions { position: relative; z-index: 2; }
+
+.arch-card.has-mcp:hover .mcp-ring,
+.svc.has-mcp:hover .mcp-ring,
+.arch-card:has(.mcp:focus-visible) .mcp-ring,
+.svc:has(.mcp:focus-visible) .mcp-ring {
+  opacity: 1;
+  transform: scaleX(1);
+  animation: mcp-breathe 2.4s ease-in-out 0.34s infinite;
+}
+/* 膨胀收缩：只做几个百分点，别把文字挤到变形，也别盖过状态色 */
+@keyframes mcp-breathe {
+  0%, 100% { transform: scaleX(1) scaleY(1); }
+  50% { transform: scaleX(1.012) scaleY(1.09); }
+}
+.arch-card.has-mcp:hover .arch-card-name,
+.svc.has-mcp:hover .svc-name { text-shadow: 0 0 9px rgba(88, 166, 255, 0.45); }
+
+/* ---------- 停留后浮出的 MCP 说明 ---------- */
+/* 锚在卡片左下、不占布局（撑开卡片会让整行节点跳一下）。
+   出场靠 transition-delay 做「停留」：掠过不弹，停住约 0.45s 才逐项列出。 */
+.mcp-tip {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: max-content;
+  max-width: 296px;
+  padding: 9px 11px;
+  border: 1px solid rgba(88, 166, 255, 0.45);
+  border-radius: 9px;
+  background: #10161e;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  color: #cfe2ff;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  white-space: normal;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;   /* 浮层不该吃鼠标，否则移过去就闪没了 */
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+}
+.arch-card.has-mcp:hover .mcp-tip,
+.svc.has-mcp:hover .mcp-tip,
+.arch-card:has(.mcp:focus-visible) .mcp-tip,
+.svc:has(.mcp:focus-visible) .mcp-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.18s ease 0.45s, transform 0.18s ease 0.45s, visibility 0s linear 0.45s;
+}
+/* 卡片已就地展开时，下方那块简略信息不能被盖住：由 main.js 按实测余量
+   给浮层挑位置（上方够高就 --above，否则右侧够宽就 --side，都不够才留在下方）。 */
+.mcp-tip--above { top: auto; bottom: calc(100% + 8px); }
+.mcp-tip--side { left: calc(100% + 8px); top: 0; }
+
+.mcp-tip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(88, 166, 255, 0.22);
+}
+.mcp-tip-head b { color: #e6edf3; font-size: 11.5px; font-weight: 600; }
+.mcp-tip-head em {
+  font-style: normal;
+  color: #79c0ff;
+  font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.mcp-tip-row { display: flex; align-items: baseline; gap: 6px; }
+.mcp-tip-row i {
+  flex: 0 0 auto;
+  font-style: normal;
+  color: var(--muted);
+  font-size: 10px;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+.mcp-tip-row > *:last-child { flex: 1 1 auto; min-width: 0; }
+.mcp-tip-row code,
+.mcp-tip-tool {
+  font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  font-size: 10.5px;
+  color: #9fc2ea;
+  overflow-wrap: anywhere;
+}
+.mcp-tip-tools { display: flex; flex-wrap: wrap; gap: 3px; }
+.mcp-tip-tool {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(88, 166, 255, 0.08);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.mcp-tip-more { color: var(--muted); font-size: 10px; }
+.mcp-tip-foot {
+  padding-top: 4px;
+  border-top: 1px dashed rgba(88, 166, 255, 0.18);
+  color: #5c6875;
+  font-size: 10px;
+}
+
+/* hover 的卡片要压过后画的邻居：胶囊和说明浮层都会越过卡片边界 */
+.arch-card:hover,
+.svc:hover { z-index: 6; }
+
+/* 触屏没有 hover：扳手常驻可见，动效两层都不出现（点卡片进详情看完整 MCP） */
+@media (hover: none) {
+  .mcp { opacity: 0.85; }
+  .mcp-ring,
+  .mcp-tip { display: none; }
+}
+/* 系统的「减少动态效果」：胶囊直接显形、不再呼吸，说明浮层仍保留停留延时 */
+@media (prefers-reduced-motion: reduce) {
+  .mcp-ring { transition: opacity 0.01ms; }
+  .arch-card.has-mcp:hover .mcp-ring,
+  .svc.has-mcp:hover .mcp-ring,
+  .arch-card:has(.mcp:focus-visible) .mcp-ring,
+  .svc:has(.mcp:focus-visible) .mcp-ring {
+    animation: none;
+    transform: none;
+  }
+  .mcp-tip { transform: none; }
+}
+
+/* ---------- 详情抽屉：具备 MCP 的标签 + 接入块 ---------- */
+.tag-mcp {
+  color: #cfe2ff;
+  border-color: rgba(88, 166, 255, 0.45);
+  background: rgba(88, 166, 255, 0.1);
+}
+
+/* 不复用 .detail-grid / .dcell —— 那套带"长按 0.5 秒拖动排序"，MCP 块不该参与排序 */
+.detail-mcp { display: flex; flex-direction: column; gap: 6px; }
+.mcp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mcp-mode {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border: 1px solid rgba(88, 166, 255, 0.4);
+  border-radius: 999px;
+  color: #cfe2ff;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.mcp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.mcell { padding: 8px 10px; background: var(--panel-2); border-radius: 8px; min-width: 0; }
+.mcell dt { color: var(--muted); font-size: 11px; }
+.mcell dd {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+/* 命令与工具名是要照抄进客户端配置的，等宽字体才分得清路径与参数 */
+.mcell--wide { grid-column: 1 / -1; }
+.mcell dd code,
+.mcp-tool { font-family: ui-monospace, Consolas, "Cascadia Mono", monospace; font-size: 11.5px; }
+.mcp-tool {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgba(88, 166, 255, 0.08);
+  color: #9fc2ea;
+}

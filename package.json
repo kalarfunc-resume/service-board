@@ -1,0 +1,25 @@
+{
+  "name": "service-board",
+  "version": "0.1.0",
+  "private": true,
+  "description": "智能服务集群运维平台：票据识别 / 模型网关 / 模型 / 数据服务的状态、依赖树、日志与端口运维",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "layout": "node scripts/tools/check-layout.js",
+    "audit:structure": "node scripts/tools/audit-structure.js",
+    "snapshot:api": "node scripts/tools/snapshot-api.js",
+    "cards:relative": "node scripts/tools/relativize-cards.js",
+    "mcp:scan": "node scripts/tools/mcp.js scan",
+    "taskbus:demo": "node taskbus/demo.js",
+    "taskbus:selftest": "node taskbus/tests/contract-selftest.js",
+    "taskbus:observer": "node taskbus/tests/observer-selftest.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.2"
+  }
+}

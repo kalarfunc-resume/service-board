@@ -1,0 +1,112 @@
+/* ===== base —— 变量、重置、布局骨架、顶栏 =====
+ * 来源：原 public/style.css 第 1-96 行
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ */
+
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --panel-2: #1b222c;
+  --line: #232b36;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #58a6ff;
+  /* 状态色（红绿色弱可读）：正常=浅绿、异常=黄、离线/待加载=灰。
+     红(--err) 只留给删除类操作与日志致命行，不再承载"状态"语义——
+     原来的 #3fb950 / #f85149 在红绿色弱眼里几乎是同一个色块。 */
+  --ok: #7ee787;
+  --ok-soft: rgba(126, 231, 135, 0.2);
+  --alert: #f2cc60;
+  --alert-soft: rgba(242, 204, 96, 0.22);
+  --warn: #d29922;
+  --err: #f85149;
+  --idle: #7d8590;
+  --off: #6e7681;
+  --wire: rgba(88, 166, 255, 0.22);
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  /* 抽屉滑出时会越过视口右边，别让它撑出横向滚动条 */
+  overflow-x: hidden;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 600; }
+a { color: inherit; }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  background: rgba(13, 17, 23, 0.86);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand h1 { font-size: 17px; letter-spacing: 0.2px; }
+.brand .sub { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.brand .logo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1f6feb, #58a6ff);
+  color: #fff;
+  font-size: 17px;
+}
+.back { color: var(--muted); text-decoration: none; font-size: 13px; }
+.back:hover { color: var(--accent); }
+
+.topbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+.timestamp { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.layout {
+  /* 两列：编排区自适应 + 右侧硬件栏固定 296。硬件栏是布局里的一列，不再是
+     fixed 浮在视口右边的浮窗——那样宽屏下编排区被右边 330px 常年挤窄，
+    滚动时那块又悬空，看着像另一套东西。
+     宽度**不设上限**：编排图本来就是横着摊开看的，宽屏上封顶 1600 只会让左右
+     各空出一大块，展开的辖区还是挤在中间。 */
+  width: 100%;
+  padding: 24px 24px 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  align-items: start;
+  gap: 20px;
+}
+/* 网格列要能收缩：不加这条，长内容的卡片会把整列顶宽 */
+.stage { min-width: 0; }
+.warnings { grid-column: 1; }
+
+/* 编排区头部一行两段：左「状态说明」、右「显示规划服务 + 视图切换」，
+   两端对齐（space-between），窄屏折行时也各占一行 */
+.stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.stage-tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+/* 「显示规划服务」：编排工具区里的一个轻量开关，跟着图例走（默认不勾 = 不画规划节点） */
+.switch-planned { color: var(--muted); font-size: 11.5px; }
+.switch-planned span { white-space: nowrap; }
+.legend { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 11.5px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend li[hidden] { display: none; }

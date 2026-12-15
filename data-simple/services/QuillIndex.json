@@ -1,0 +1,42 @@
+{
+  "id": "QuillIndex",
+  "order": 4,
+  "name": "苇索引",
+  "kind": "mq",
+  "layer": "中间件",
+  "domain": "技术中间件",
+  "host": "127.0.0.1",
+  "port": {
+    "value": 44923,
+    "label": "演示端口（真实值只在本地 data/）"
+  },
+  "probeType": "tcp",
+  "dependsOn": [
+    "MossVault"
+  ],
+  "requires": [],
+  "related": [],
+  "dependencyFiles": [],
+  "logs": [
+    {
+      "label": "索引日志",
+      "path": "{{PROJECTS_ROOT}}\\QuillIndex\\logs\\index.log"
+    }
+  ],
+  "workDir": "./QuillIndex",
+  "installPath": "演示工程 {{PROJECTS_ROOT}}\\QuillIndex（虚构项目，仅用于公开仓库展示）",
+  "startHint": ".\\ops\\start.ps1",
+  "desc": "中间件演示节点：把上游请求转成可检索的流。HTTP 接口 /api/quill/query、/api/quill/reindex；MCP 工具 index_query、index_reindex。探活只做 TCP 连通，端口为示例值。",
+  "control": {
+    "start": {
+      "script": "./ops/start.ps1",
+      "args": [],
+      "timeoutMs": 30000
+    },
+    "stop": {
+      "script": "./ops/stop.ps1",
+      "timeoutMs": 15000
+    },
+    "restart": true
+  }
+}

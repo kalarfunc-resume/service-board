@@ -1,0 +1,75 @@
+{
+  "_meta": {
+    "note": "MCP / Skills 能力登记（演示模板）：键为虚构服务 id，真实能力登记只在本地 data/。",
+    "source": "公开仓库展示用虚构接口，与 data/services/ 的服务注册发现分离"
+  },
+  "services": {
+    "ZephyrLoom": {
+      "server": "zephyr-loom",
+      "transport": "stdio",
+      "command": "{{ENV_ROOT}}\\node\\node.exe",
+      "args": [
+        "{{PROJECTS_ROOT}}\\ZephyrLoom\\mcp\\server.js"
+      ],
+      "tools": [
+        "loom_overview",
+        "loom_focus",
+        "loom_trace"
+      ],
+      "hint": "演示 MCP 外壳：只暴露聚合视图的只读工具。"
+    },
+    "CobaltLedger": {
+      "server": "cobalt-ledger",
+      "transport": "stdio",
+      "command": "{{ENV_ROOT}}\\node\\node.exe",
+      "args": [
+        "{{PROJECTS_ROOT}}\\CobaltLedger\\mcp\\server.js"
+      ],
+      "tools": [
+        "ledger_entries",
+        "ledger_summary"
+      ],
+      "hint": "演示 MCP 外壳：条目台账与汇总的只读工具。"
+    },
+    "TideRelay": {
+      "server": "tide-relay",
+      "transport": "stdio",
+      "command": "{{ENV_ROOT}}\\node\\node.exe",
+      "args": [
+        "{{PROJECTS_ROOT}}\\TideRelay\\mcp\\server.js"
+      ],
+      "tools": [
+        "relay_publish",
+        "relay_consume",
+        "relay_replay"
+      ],
+      "hint": "演示 MCP 外壳：事件流的发布、消费与回放工具。"
+    },
+    "QuillIndex": {
+      "server": "quill-index",
+      "transport": "stdio",
+      "command": "{{ENV_ROOT}}\\node\\node.exe",
+      "args": [
+        "{{PROJECTS_ROOT}}\\QuillIndex\\mcp\\server.js"
+      ],
+      "tools": [
+        "index_query",
+        "index_reindex"
+      ],
+      "hint": "演示 MCP 外壳：索引查询与重建工具。"
+    },
+    "MossVault": {
+      "server": "moss-vault",
+      "transport": "stdio",
+      "command": "{{ENV_ROOT}}\\node\\node.exe",
+      "args": [
+        "{{PROJECTS_ROOT}}\\MossVault\\mcp\\server.js"
+      ],
+      "tools": [
+        "vault_put",
+        "vault_get"
+      ],
+      "hint": "演示 MCP 外壳：键值暂存读写工具。"
+    }
+  }
+}

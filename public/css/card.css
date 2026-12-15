@@ -1,0 +1,162 @@
+/* ===== card —— 窄屏、卡片副标题、快捷开关、就地展开 =====
+ * 来源：原 public/style.css 第 884-991 行
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ */
+
+/* ---------- 窄屏 ---------- */
+/* 硬件栏的折行/单列（.hud / .hud-block）全部归 status.css 的 1180 断点，
+   这里只管更窄一档的间距与列表高度，避免同一属性在两处给不同值 */
+@media (max-width: 1100px) {
+  .layout { padding: 20px 20px 40px; }
+  .run-list { max-height: none; }
+}
+
+/* ---------- 卡片副标题与快捷开关 ---------- */
+.arch-card-text,
+.svc-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* 名字超长时省略而不是把卡片撑成整行——宽度一致的卡片才扫得动 */
+.arch-card-name,
+.svc-name,
+.svc-text .svc-name {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arch-card:focus-visible,
+.svc:focus-visible {
+  outline: 2px solid rgba(88, 166, 255, 0.7);
+  outline-offset: 2px;
+}
+
+/* 运行环境层的内存副标题：只在有内容时占位 */
+.arch-card-sub,
+.svc-sub { color: var(--muted); font-size: 10.5px; font-weight: 500; letter-spacing: 0.2px; }
+.arch-card-sub:empty,
+.svc-sub:empty { display: none; }
+
+/* 卡片操作区：把打开 / 启停 / MCP 角标收成一排，右对齐、统一基线，
+   不再跟着文字行内散布、也不再各自贴底（mcp 原先 align-self:flex-end 会掉到底边）。 */
+.card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+/* 快捷开关：统一成 22×22 圆角方块 + 描边 SVG 图标，比原先大小不一的圆形字形整齐。
+   悬停才点亮，避免抢走"点卡片看详情"的注意力。父级是 <button>，这里只能用 <span>。 */
+.quick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ok);
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.quick svg { width: 13px; height: 13px; display: block; }
+.arch-card:hover .quick,
+.svc:hover .quick,
+.quick:focus-visible { opacity: 1; }
+.quick:hover {
+  background: rgba(63, 185, 80, 0.16);
+  border-color: rgba(63, 185, 80, 0.55);
+  color: #7ee787;
+  transform: translateY(-1px);
+}
+.quick-stop { color: var(--err); }
+.quick-stop:hover {
+  background: rgba(248, 81, 73, 0.16);
+  border-color: rgba(248, 81, 73, 0.55);
+  color: #ff7b72;
+}
+/* 「↗ 打开」：蓝色，和启停（绿/红）区分开——它不是状态操作。
+   常驻半透明（不跟着 hover 才出现）：跳转入口藏着不如看得见，但也不该抢启停的注意力 */
+.quick-open { color: var(--accent); }
+.quick.quick-open { opacity: 0.6; }
+.quick-open:hover {
+  background: rgba(88, 166, 255, 0.18);
+  border-color: rgba(88, 166, 255, 0.6);
+  color: #79c0ff;
+}
+.quick.busy { opacity: 1; animation: pulse 1s ease-in-out infinite; }
+
+/* 触屏没有 hover，开关必须常驻可见 */
+@media (hover: none) {
+  .quick { opacity: 1; }
+}
+
+/* ---------- 左侧状态灯 → hover 启停按钮 ----------
+   静止时就是状态点；卡片 hover 时，灯的位置原地浮出一枚启停按钮（覆盖在灯上），
+   所以启动 / 停止不占右侧操作区宽度。按钮比灯大一圈（18px）保证好点，
+   用不透明底盖住下面的状态灯，读起来是"灯变成了按钮"。 */
+.dot-wrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+.dot-act {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(63, 185, 80, 0.55);
+  border-radius: 50%;
+  background: #10161e;            /* 不透明，盖住下面的状态灯 */
+  color: #7ee787;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.5);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.dot-act svg { width: 10px; height: 10px; display: block; }
+.arch-card:hover .dot-act,
+.svc:hover .dot-act,
+.dot-act:focus-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: auto;
+}
+.dot-act:hover { background: rgba(63, 185, 80, 0.2); border-color: rgba(63, 185, 80, 0.8); }
+.dot-act.quick-stop { color: #ff7b72; border-color: rgba(248, 81, 73, 0.55); }
+.dot-act.quick-stop:hover { background: rgba(248, 81, 73, 0.2); border-color: rgba(248, 81, 73, 0.8); }
+/* 触屏没有 hover，启停按钮常驻可见 */
+@media (hover: none) {
+  .dot-act { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+}
+
+/* ---------- 重启中：卡片上的转圈 ----------
+   请求没返回之前，状态点变成转圈（蓝），并且锁住卡片上的启停开关——
+   重启途中再点一下「停止/启动」就是往同一条命令上叠第二条。
+   「↗ 打开」不锁：看页面和重启无关。 */
+.is-restarting .dot {
+  background: transparent;
+  box-shadow: none;
+  border: 2px solid rgba(88, 166, 255, 0.25);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+/* 重启途中灯在转圈，启停按钮不出现也不让点（避免往同一条命令上叠第二条） */
+.is-restarting .dot-act { display: none; }
+
+.arch-empty {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 2px;
+  opacity: 0.8;
+}
+

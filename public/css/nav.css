@@ -1,0 +1,95 @@
+/* ===== nav —— 左侧一级/二级导航 =====
+ * 固定 188px；窄屏收到 56px（只留图标）。
+ * body.has-nav 用 padding-left 让顶栏/内容整体右移，浮动抽屉与右侧 HUD 不受影响。
+ */
+
+.sidenav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 188px;
+  padding: 14px 10px 12px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+body.has-nav { padding-left: 188px; }
+
+.sidenav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 10px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.sidenav-brand .logo {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #1f6feb, #58a6ff);
+  color: #fff;
+  font-size: 15px;
+}
+.sidenav-title { font-size: 14px; font-weight: 600; letter-spacing: 0.2px; }
+
+.sidenav-nav { display: flex; flex-direction: column; gap: 2px; }
+
+.nav-group {
+  margin: 14px 8px 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.nav-group:first-child { margin-top: 2px; }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  border-left: 2px solid transparent;
+}
+.nav-item:hover { background: var(--panel-2); color: var(--text); }
+.nav-item.is-active {
+  background: var(--panel-2);
+  color: var(--text);
+  border-left-color: var(--accent);
+}
+.nav-icon { width: 16px; height: 16px; opacity: 0.85; }
+.nav-item.is-active .nav-icon { opacity: 1; }
+.sidenav-brand .logo svg { display: block; }
+
+.sidenav-foot {
+  margin: auto 0 0;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 窄屏：只留图标，避免挤掉编排图 */
+@media (max-width: 900px) {
+  .sidenav { width: 56px; align-items: center; padding-left: 4px; padding-right: 4px; }
+  body.has-nav { padding-left: 56px; }
+  .sidenav-brand { justify-content: center; padding-left: 0; padding-right: 0; }
+  .sidenav-title,
+  .nav-text,
+  .nav-group,
+  .sidenav-foot { display: none; }
+  .nav-item { justify-content: center; padding: 9px 0; }
+}

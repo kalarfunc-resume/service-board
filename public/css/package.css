@@ -1,0 +1,242 @@
+/* ===== package —— 「打包为应用」弹窗 =====
+ * 覆盖层与按钮沿用 controls.css 的 .modal / .btn，这里只加宽版面板与清单排版。
+ */
+
+.modal-body--wide {
+  width: min(780px, 94vw);
+  max-height: 88vh;
+  overflow: auto;
+}
+
+.pkg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.pkg-head h3 { margin: 0 0 6px; font-size: 16px; }
+.pkg-head p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+/* .pkg-close 已删：关闭按钮改用 <ui-button variant="ghost" ui-size="sm" ui-height="26px">，
+   尺寸与描边由 UIKit 提供。宿主上再写一套 border/background 就是双框。 */
+
+.pkg-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.7fr 1fr;
+  gap: 10px;
+}
+.pkg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pkg-field input {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f141b;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+}
+.pkg-field input:focus { outline: 2px solid rgba(88, 166, 255, 0.35); border-color: var(--accent); }
+
+.pkg-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 12px 0;
+}
+.pkg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.pkg-check input { accent-color: var(--accent); }
+.pkg-check--note { cursor: default; color: var(--muted); }
+
+.pkg-stat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f141b;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pkg-stat b { color: var(--text); }
+.pkg-stat code { color: #8ab4f8; font-size: 11.5px; word-break: break-all; }
+
+.pkg-table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.pkg-table th {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+}
+.pkg-table td {
+  padding: 8px;
+  border-bottom: 1px solid rgba(42, 52, 66, 0.55);
+  vertical-align: top;
+}
+.pkg-table td small {
+  display: block;
+  margin-top: 2px;
+  color: #5c6875;
+  font-size: 11px;
+}
+.pkg-table .pkg-num { text-align: right; white-space: nowrap; }
+
+.pkg-block {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(15, 20, 27, 0.65);
+}
+.pkg-block h4 { margin: 0 0 6px; font-size: 12.5px; }
+.pkg-block ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.pkg-block li small { color: #5c6875; margin-left: 4px; }
+.pkg-block--resource { border-color: rgba(88, 166, 255, 0.35); }
+.pkg-block--resource h4 { color: #8ab4f8; }
+.pkg-block--warn { border-color: rgba(210, 153, 34, 0.45); }
+.pkg-block--warn h4 { color: #d29922; }
+.pkg-block--muted h4 { color: var(--muted); }
+
+.pkg-recent { list-style: none; padding-left: 0 !important; }
+.pkg-recent li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(42, 52, 66, 0.45);
+}
+.pkg-recent li:last-child { border-bottom: 0; }
+.pkg-recent-name { flex: 1; color: var(--text); word-break: break-all; }
+.pkg-recent-size { flex: none; color: #5c6875; }
+.pkg-recent-link { flex: none; color: #58a6ff; text-decoration: none; }
+.pkg-recent-link:hover { text-decoration: underline; }
+.pkg-recent-del {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #5c6875;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.pkg-recent-del:hover { color: #ff9c95; border-color: rgba(248, 81, 73, 0.4); }
+
+.pkg-hint { margin: 10px 0 0; color: #5c6875; font-size: 11.5px; line-height: 1.6; }
+.pkg-error {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(248, 81, 73, 0.45);
+  border-radius: 8px;
+  color: #ff9c95;
+  font-size: 12.5px;
+}
+.pkg-loading { margin: 24px 0; color: var(--muted); font-size: 13px; text-align: center; }
+
+.pkg-job {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f141b;
+}
+.pkg-job-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.pkg-job-head b { color: var(--text); font-size: 13px; }
+.pkg-bar {
+  height: 6px;
+  margin: 8px 0 6px;
+  border-radius: 3px;
+  background: #1a222d;
+  overflow: hidden;
+}
+.pkg-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #1f6feb, #58a6ff);
+  transition: width 0.4s ease;
+}
+.pkg-job-stage { margin: 0; color: var(--muted); font-size: 12px; }
+.pkg-job-file { margin: 8px 0 0; color: var(--text); font-size: 12.5px; word-break: break-all; }
+
+.pkg-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* 能力卡声明：每个服务一组复选项，required 置灰锁死 */
+.pkg-block--models .pkg-model-group {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #1e2836;
+  border-radius: 8px;
+  background: #0f151d;
+}
+.pkg-block--models .pkg-model-group h5 {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--text);
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.pkg-block--models .pkg-model-group h5 small {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+.pkg-model-note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.pkg-model-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px 14px;
+}
+.pkg-model {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+}
+.pkg-model input { margin: 0; }
+.pkg-model small { color: var(--muted); font-size: 11.5px; }
+.pkg-model.is-locked { cursor: default; color: var(--muted); }
+
+.pkg-block--engines li small { display: block; color: var(--muted); font-size: 11.5px; }
+
+@media (max-width: 720px) {
+  .pkg-grid { grid-template-columns: 1fr; }
+  .pkg-model-list { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,37 @@
+<%#
+  样式清单：加载顺序 = 层叠顺序，后面的文件可以覆盖前面的。
+  新增样式请新建 public/css/<用途>.css 并在这里登记，别写回已有文件；文件名按用途起，不带序号。
+  UIKit 接入层（前端改造统一使用 {{ASSETS_ROOT}}\UIKit 开发资产仓库的组件库，现状见本地 docs-local/uikit-componentization.md，不入库）：
+    · theme.css：设计令牌单一真源，必须最先加载，后面所有文件都能用 var(--ui-*) 覆盖它；
+    · 看板自带样式在后：业务样式可继续覆盖 UIKit 令牌与组件外观；
+    · uikit-align.css：把看板配色映射进 UIKit 令牌（换肤单一真源）；
+    · uikit-fallback.css：UIKit 服务没启动时 ui-* 元素的最小兜底外观。
+    注意：UIKit 各组件自带的 ui-*.css 由组件运行时自动登记在全部 link 之后，层级高于本清单；
+    已组件化的控件请以 ui-* 属性/令牌为准，别再往业务 css 里加同名选择器硬覆盖。
+%>
+<link rel="stylesheet" href="/uikit/theme.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/base.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/arch.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/tree.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/status.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/detail.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/controls.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/logs.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/card.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/guard.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/spine.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/picker.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/nav.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/deps.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/assets.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/logrule.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/registry.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/net.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/mcp.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/scrollbar.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/tasks.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/uptime.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/history.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/package.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/uikit-align.css?v=<%= assetV %>" />
+<link rel="stylesheet" href="/static/css/uikit-fallback.css?v=<%= assetV %>" />

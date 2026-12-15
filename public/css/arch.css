@@ -1,0 +1,269 @@
+/* ===== arch —— 视图切换 + 分层图（每层一张"车票"） =====
+ * 来源：原 public/style.css 第 97-231 行
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ */
+
+/* 视图切换：把"右键才有的功能"显式化，右键仍然保留 */
+.view-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f141b;
+}
+.view-switch .tab {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.view-switch .tab:hover { color: var(--text); }
+.view-switch .tab[data-active="1"] {
+  background: rgba(31, 111, 235, 0.22);
+  color: #cfe2ff;
+  box-shadow: inset 0 0 0 1px rgba(88, 166, 255, 0.35);
+}
+
+/* ---------- 分层架构视图 ---------- */
+/* 四层是同一张卡的四段，不是一个摞一个的四张"车票"：
+   层与层之间不留空隙、不各自描边，只靠 1px 分隔线断开；
+   首层上圆角、末层下圆角由容器裁切，整体读起来是一条纵向的链路。 */
+.arch {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  /* 与依赖树的全景图（.net）同一套：图超出一屏就在框内竖滚，不再把整页顶长。
+     勾「显示规划图」/双击展开辖区都会让内容变高，页面跟着上下窜很难受。
+     x 轴保持 hidden：卡片靠 flex-wrap 自己折行，横向不该出现滚动条。 */
+  max-height: 74vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 预留滚动条槽：内容高度在 scrollbar 出现/消失之间来回跳时，卡片不会左右抖一下 */
+  scrollbar-gutter: stable;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(88, 166, 255, 0.05), transparent 55%),
+    linear-gradient(180deg, #171d25, #12171e);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.arch[hidden] { display: none; }
+.arch-layer {
+  --tone: 88, 166, 255;
+  --label-w: 40px;
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  /* 不许被压缩：.arch 有 max-height 之后，flex 子项默认会挤压自己来"塞进去"，
+     结果是不出滚动条、卡片被压扁。固定自然高度，超出的交给外层竖滚。 */
+  flex: 0 0 auto;
+  border: 0;
+  border-top: 1px solid rgba(var(--tone), 0.22);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(var(--tone), 0.07), rgba(var(--tone), 0.012));
+  /* 单层不能 overflow:hidden：调度脊线要从组里垂到下一层，裁掉就断了。
+     圆角和外框裁切交给外层 .arch（overflow-x:hidden，纵向是滚动）。 */
+}
+.arch-layer:first-child { border-top: 0; }
+/* 四个 tone 收敛成一条色相渐变（蓝 → 青 → 中性灰），
+   不再各挑一个撞色：层级靠深浅和位置区分，颜色只做"越往下越像基础设施"的暗示。
+   层数是 json 配的（可增减），后端按 `depth % 4` 下发 tone，所以多出来的层会循环取色，
+   这里只要保证这 4 套存在即可，别按具体层名对号入座。 */
+.arch-layer[data-tone="1"] { --tone: 72, 168, 235; }    /* 层序 1 · 蓝青 */
+.arch-layer[data-tone="2"] { --tone: 63, 190, 200; }    /* 层序 2 · 青 */
+.arch-layer[data-tone="3"] { --tone: 132, 146, 163; }   /* 层序 3 · 中性 */
+
+/* 票根：竖排层名。分隔线改成极淡实线——虚线在四层里重复四次，碎得厉害 */
+.arch-label {
+  flex: 0 0 var(--label-w);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 0;
+  border-right: 1px solid rgba(var(--tone), 0.16);
+  border-radius: 0;
+  background: linear-gradient(90deg, rgba(var(--tone), 0.16), rgba(var(--tone), 0.03));
+  color: rgb(var(--tone));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;          /* 竖排下就是字间距 */
+  writing-mode: vertical-rl;    /* 文字纵向排列：从上往下 */
+  text-align: center;
+  text-shadow: 0 0 10px rgba(var(--tone), 0.35);
+}
+
+/* 票面：不再自带宽高边框，交给外层那张票统一描边 */
+.arch-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px;
+}
+
+.arch-group {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+/* 组标题压到卡片上方同一列，缩进和卡片文字对齐，读起来是"这一堆归谁管" */
+.arch-group-title {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding-left: 1px;
+}
+.arch-items { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+/* 辖区宽度只跟里面的卡片走，不再平分整层：两片登记辖区各装一两张卡时，
+   平分会让卡片少的一片和装得满满的那片一样宽，多出来的全是空框。
+   下限 = 一张卡片宽（132 + 左右内边距 20 + 边框 2），空辖区也站得住一块，
+   不会被压成一条线；行尾剩下的宽度就空着，资源层允许留白。 */
+.arch-group--domain {
+  flex: 0 1 auto;
+  width: max-content;
+  min-width: calc(132px + 22px);
+}
+/* 有登记辖区的层里，其余组也改成"宽度跟内容走"：
+   默认的 flex:1 会让「运行环境」这种两张卡的组吃掉半行，把辖区挤到行尾，
+   喇叭线因此被迫横跨整层。留白交给行尾，不靠撑满来显热闹。
+   聚焦态有自己的 order/flex 规则，这里显式排除。 */
+.arch-body:not(.arch-body--focus):has(.arch-group--domain) > .arch-group:not(.arch-group--domain) {
+  flex: 0 1 auto;
+}
+
+.arch-card {
+  position: relative;         /* 卡片本体作定位上下文 */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 132px;
+  min-height: 38px;
+  /* 右侧只留 8px：展开竖条（22px）与扳手同处右缘槽位，hover 时竖条盖在扳手上，
+     不再为"竖条 + 文字到竖条距离"单独预留整段空白，节点能更窄 */
+  padding: 8px 8px 8px 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.arch-card:hover { transform: translateY(-1px); background: rgba(255, 255, 255, 0.09); }
+/* 状态只用"左侧一道色条 + 状态点 + 边框线型"表达，不再给整张卡铺彩色底：
+   层 tone、辖区底色、卡片状态底三层叠在一起，一屏能数出六七种色相，
+   全都变成半透明色块后反而分不清主次。
+   线型也是语义：规划中=虚线，待加载/离线=实线（灰），不看颜色也能读出状态。 */
+.arch-card.status-ready,
+.arch-card.status-standby {
+  border-color: rgba(126, 231, 135, 0.45);
+  box-shadow: inset 3px 0 0 rgba(126, 231, 135, 0.85);
+}
+.arch-card.status-warming {
+  border-color: rgba(88, 166, 255, 0.45);
+  box-shadow: inset 3px 0 0 rgba(88, 166, 255, 0.8);
+}
+/* 待加载：实线灰边 + 正常字色——服务在线，只是引擎没起 */
+.arch-card.status-idle,
+.arch-card.status-stopped,
+.arch-card.status-unknown {
+  border-style: solid;
+  border-color: rgba(125, 133, 144, 0.45);
+  box-shadow: inset 3px 0 0 rgba(125, 133, 144, 0.65);
+}
+/* 离线：灰边 + 灰字（整张卡淡下去），和"待加载"的差别是字也灰了 */
+.arch-card.status-offline {
+  border-style: solid;
+  border-color: rgba(110, 118, 129, 0.5);
+  box-shadow: inset 3px 0 0 rgba(110, 118, 129, 0.7);
+  color: #9aa3ad;
+}
+/* 异常：黄框 + 外圈黄描边呼吸。
+   只用 outline 做动效，不碰 border-color / box-shadow，
+   这样"选中/置顶/联动"那几种描边不会被动画盖掉。 */
+.arch-card.status-error {
+  border-color: rgba(242, 204, 96, 0.55);
+  box-shadow: inset 3px 0 0 rgba(242, 204, 96, 0.85);
+  outline: 1px solid rgba(242, 204, 96, 0.6);
+  outline-offset: 1px;
+  animation: card-alert 1.2s ease-in-out infinite;
+}
+.arch-card.status-planned {
+  border-style: dashed;
+  border-color: rgba(139, 148, 158, 0.5);
+  color: var(--muted);
+  background: transparent;
+}
+
+@keyframes card-alert {
+  0%, 100% { outline-color: rgba(242, 204, 96, 0.65); }
+  50% { outline-color: rgba(242, 204, 96, 0.12); }
+}
+
+/* ---------- 辖区聚焦（双击展开，华容道式） ---------- */
+/* 展开的辖区吃掉剩余宽度并居中，左右紧邻的两个压成一条竖排标题条；
+   更远的直接收起——一行最多三个，再多就挤成几条缝，反而什么都看不见。 */
+.arch-body--focus {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+}
+.arch-body--focus > .arch-group {
+  flex: 0 0 46px;
+  min-width: 0;
+  padding: 10px 0;
+}
+/* 只有压缩条要裁：展开的辖区必须能露出向上张开的通道，
+   在这里给 group 统一加 overflow:hidden 会把喇叭口整条裁掉 */
+.arch-body--focus > .arch-group--collapsed { overflow: hidden; }
+.arch-body--focus > .arch-group--expanded {
+  flex: 1 1 auto;
+  padding: 10px 12px;
+}
+.arch-body--focus > .arch-group--squeezed { display: none; }
+/* 聚焦时一律压回细条：空辖区在常态下有自己的 min-width（一张卡片宽），
+   这里要盖掉，否则它抗拒收缩，左右两条竖排条会被撑成半张卡 */
+.arch-body--focus > .arch-group:has(> .arch-items > .arch-empty) { flex: 0 0 46px; min-width: 0; }
+/* 左邻 / 展开 / 右邻的先后交给 order：DOM 顺序会被"置顶"打乱，不能指望它 */
+.arch-group--collapsed[data-slot="left"] { order: 1; }
+.arch-group--expanded { order: 2; }
+.arch-group--collapsed[data-slot="right"] { order: 3; }
+
+/* 压缩后只留一条竖排标题，双击它回来。
+   注意别给标题写 height:100%：竖排文本的百分比高度会反过来把 flex 容器撑到近千像素，
+   整层跟着变高。居中交给父级的 justify-content。 */
+.arch-group--collapsed {
+  justify-content: center;
+  align-items: center;
+}
+.arch-group--collapsed > .arch-group-title {
+  display: block;
+  max-height: 100%;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  writing-mode: vertical-rl;
+  letter-spacing: 1px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.arch-group--collapsed > .arch-items { display: none; }
+.arch-group--collapsed:hover > .arch-group-title { color: #9fe8ec; }

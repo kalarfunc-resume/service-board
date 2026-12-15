@@ -1,0 +1,277 @@
+/* ===== detail —— 服务详情右侧抽屉、信息块、长按拖动 =====
+ * 来源：原 public/style.css 第 555-754 行
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ */
+
+/* ---------- 服务详情：右侧抽屉 ---------- */
+/* 用抽屉而不是居中弹窗：点开调度者时，左边的辖区置顶与脊线必须还看得见，
+   蒙层会把"点谁、谁被圈起来"这条因果链整个遮掉。 */
+.detail {
+  position: fixed;
+  top: var(--topbar-h, 62px);
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  width: min(400px, 94vw);
+  display: flex;
+  justify-content: flex-end;
+}
+.detail[hidden] { display: none; }
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  padding: 18px 18px 0;
+  overflow: auto;
+  background: linear-gradient(180deg, #151b24, #0f141b 60%);
+  border-left: 1px solid var(--line);
+  box-shadow: -28px 0 64px rgba(0, 0, 0, 0.55);
+  animation: drawer-in 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+@keyframes drawer-in {
+  from { transform: translateX(100%); opacity: 0.35; }
+  to { transform: none; opacity: 1; }
+}
+/* 关闭走同一套动效的反向：先滑出右边再接 hidden（时序由 closeDetail 控制），
+   动画期间不接收点击，避免快速连点打到抽屉里的启停按钮 */
+@keyframes drawer-out {
+  from { transform: none; opacity: 1; }
+  to { transform: translateX(100%); opacity: 0.2; }
+}
+.detail.is-closing { pointer-events: none; }
+.detail.is-closing .detail-body {
+  animation: drawer-out 0.2s ease-in forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail-body,
+  .detail.is-closing .detail-body { animation: none; }
+}
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+/* 标题与副标题（状态说明）上下两行：抽屉只有 400 宽，挤在一行时状态小字必被压扁 */
+.detail-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: auto;
+}
+.detail-title h3 { font-size: 16px; line-height: 1.35; word-break: break-word; }
+.detail-title .status-text {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.detail-grid {
+  display: grid;
+  /* 抽屉宽 400，150 起步刚好两列，不会退化成一条竖排 */
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.dcell { padding: 8px 10px; background: var(--panel-2); border-radius: 8px; min-width: 0; }
+.dcell dt { color: var(--muted); font-size: 11px; }
+/* 启动方式这类长文本要能换行：优先在空格/标点处断，实在放不下再任意断 */
+.dcell dd {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+/* 安装位置、启动方式、承载单元都是长文本，单占半栏会被挤成四五短行、右边还空着，直接跨满整行 */
+.dcell[data-field="path"],
+.dcell[data-field="startHint"],
+.dcell[data-field="unit"] { grid-column: 1 / -1; }
+/* 启动方式是命令行（.ps1 或可执行文件 + 参数），等宽字体才分得清哪段是参数、哪段是路径 */
+.dcell[data-field="startHint"] dd {
+  font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+/* 信息块可长按 0.5 秒拖动排序：前两块 = 卡片简略信息，用左侧色条 + "简略"角标标出来。
+   平时保持默认箭头，按住期间只给进度反馈，真的进入拖动才换成抓手。 */
+.dcell.is-brief { box-shadow: inset 2px 0 0 var(--accent); }
+.dcell.is-brief dt::after {
+  content: "简略";
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(88, 166, 255, 0.16);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 400;
+}
+/* 按住 0.5 秒的"蓄力"进度：阴影由内向外推到边，松手即回弹。
+   这里不能禁用选区：按下就加 user-select:none，浏览器会在 mousedown 阶段
+   判定整块不可选，之后即使划词也复制不到文字（用户要的就是选中复制）。
+   真正进入拖动时由 body.is-field-dragging 统一禁选；蓄力期按住不动不会
+   产生选区，移动超过阈值则直接取消长按，交给浏览器正常划词。 */
+.dcell.is-holding {
+  animation: hold-charge 0.5s linear forwards;
+}
+@keyframes hold-charge {
+  from { box-shadow: inset 0 0 0 1px rgba(88, 166, 255, 0.18); }
+  to { box-shadow: inset 0 0 0 2px rgba(88, 166, 255, 0.8); }
+}
+.dcell.is-dragging {
+  opacity: 0.75;
+  cursor: grabbing;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 2px 0 0 var(--accent);
+  z-index: 1;
+}
+body.is-field-dragging,
+body.is-field-dragging * { cursor: grabbing !important; user-select: none; }
+.detail-hint { margin: -6px 0 0; color: var(--muted); font-size: 11px; opacity: 0.85; }
+/* 上游一行 + 「依赖穿透」一块：上游常常只有一个（入口节点），用 flex 让它自己占满，
+   不必为了对齐留一格空白 */
+.detail-rel { display: flex; flex-wrap: wrap; gap: 12px; }
+.rel-col { display: flex; flex: 1 1 140px; flex-direction: column; gap: 6px; min-width: 0; }
+.rel-label { color: var(--muted); font-size: 11px; }
+.rel-none { color: #5c6875; font-size: 12px; }
+/* 被「显示规划图」藏起来的调用方：只说明"登记里有、当前没在跑"，
+   压成一行淡色文字，不占 chip 的位置，也不诱导去点它 */
+.rel-planned { color: #5c6875; font-size: 11px; line-height: 1.5; }
+.chip {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip:hover { border-color: #3a4553; }
+/* needs 穿透声明指向的模型当前没有运行期登记卡：只显示 id，不做成可点按钮 */
+.chip.is-ghost { cursor: default; border-style: dashed; color: var(--muted); opacity: 0.8; }
+.chip.is-ghost:hover { border-color: var(--line); }
+/* 上下游小胶囊的状态描边：跟着主看板的读法（浅绿=正常、黄=异常、灰=离线） */
+.chip.status-ready,
+.chip.status-standby { border-color: rgba(126, 231, 135, 0.45); }
+.chip.status-warming { border-color: rgba(88, 166, 255, 0.5); }
+.chip.status-idle, .chip.status-stopped, .chip.status-unknown { border-color: rgba(125, 133, 144, 0.5); }
+.chip.status-offline { border-color: rgba(110, 118, 129, 0.55); color: #9aa3ad; }
+.chip.status-error { border-color: rgba(242, 204, 96, 0.55); color: var(--alert); }
+.chip.status-planned { border-style: dashed; color: var(--muted); }
+/* ---------- 依赖穿透：下游闭包（到底为止）+ 一键启动计划 ---------- */
+/* 缩进表达"第几层"：只靠一个数字看不出深度，缩进才是能一眼读出来的形状。
+   右侧那枚小标签回答的是"点一键启动会不会先拉起它"，和启停行为是同一份口径。 */
+.dep-chain { display: flex; flex-direction: column; gap: 6px; }
+.chain-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chain-sum { color: var(--muted); font-size: 11px; opacity: 0.9; }
+.chain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chain-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.chain-row[data-depth="2"] { padding-left: 14px; }
+.chain-row[data-depth="3"] { padding-left: 28px; }
+.chain-row[data-depth="4"] { padding-left: 42px; }
+.chain-row[data-depth="5"],
+.chain-row[data-depth="6"],
+.chain-row[data-depth="7"] { padding-left: 56px; }
+.chain-depth {
+  flex: none;
+  width: 12px;
+  color: #5c6875;
+  font-size: 10px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.chain-row .chip { max-width: 62%; }
+.chain-flag {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.chain-flag.is-strict { color: var(--warn); border-style: solid; border-color: rgba(210, 153, 34, 0.5); }
+.chain-flag.is-wake { color: var(--ok); border-style: solid; border-color: rgba(63, 185, 80, 0.45); }
+.chain-flag.is-mute { opacity: 0.85; }
+/* 穿透声明：和辖区喇叭线同一色系，读成「网关按需」而不是启动连带 */
+.chain-flag.is-need { color: #3fbec8; border-style: solid; border-color: rgba(63, 190, 200, 0.45); }
+.detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.metric { padding: 7px 9px; background: var(--panel-2); border-radius: 8px; min-width: 0; }
+.metric dt { color: var(--muted); font-size: 11px; }
+/* 指标值同样可能很长（"569 / 11958 MB（5%）"），宁可折行也别用省略号把百分比吃掉 */
+.metric dd {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.detail-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(248, 81, 73, 0.1);
+  color: #ff9c94;
+  font-size: 12px;
+  word-break: break-all;
+}
+.detail-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.tag {
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tag-layer { color: var(--accent); border-color: rgba(88, 166, 255, 0.36); }
+.tag-planned {
+  color: var(--warn);
+  border-style: dashed;
+  border-color: rgba(210, 153, 34, 0.42);
+}
+/* 业务中台 = 服务层 + 被 ≥2 个上游复用 + 自己不面向人；复用度就写在标签上，别让人猜 */
+.tag-center {
+  color: var(--ok);
+  border-color: rgba(63, 185, 80, 0.42);
+  background: rgba(63, 185, 80, 0.08);
+}
+.tag-reuse { color: var(--muted); border-color: var(--line); }

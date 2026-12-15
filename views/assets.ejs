@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= pageTitle %></title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <%- include('partials/styles', { assetV: assetV }) %>
+</head>
+<body class="has-nav assets-page">
+  <%- include('partials/nav', { active: active }) %>
+
+  <header class="topbar">
+    <div class="brand">
+      <div>
+        <h1><%= kind === 'devAssets' ? '开发资产' : (kind === 'skills' ? 'Skills' : 'MCP') %></h1>
+        <p class="sub">研发资产登记　——　<%= kind === 'devAssets' ? '独立 git 仓库：组件库与规约资产' : (kind === 'skills' ? '各工程的提示词资产，SKILL.md front matter 单一真源' : '服务卡 mcp 声明，只认声明不扫目录') %></p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="timestamp">扫描于 <%= assets.generatedAt %></span>
+      <a class="btn ghost" href="/api/assets" target="_blank" rel="noopener">查看接口 ↗</a>
+    </div>
+  </header>
+
+  <main class="assets-wrap">
+    <% var mcpProj = function (m) { return m.workDir ? String(m.workDir).replace(/[\\/]+$/, '').split(/[\\/]/).pop() : ''; };
+       var mcpProjectsCount = new Set(assets.mcp.map(mcpProj).filter(Boolean)).size; %>
+    <section class="assets-summary">
+      <div class="asset-stat"><span>开发资产</span><div class="asset-stat-num"><b><%= assets.totals.devAssets %></b><em>个项目</em></div></div>
+      <div class="asset-stat"><span>接入Skill</span><div class="asset-stat-num"><b><%= assets.totals.skillProjects %></b><em>个项目</em></div></div>
+      <div class="asset-stat"><span>接入MCP</span><div class="asset-stat-num"><b><%= mcpProjectsCount %></b><em>个项目</em></div></div>
+    </section>
+
+    <% if (kind !== 'devAssets') { %>
+      <section class="caps-bar" data-caps-bar>
+        <div class="caps-bar-info">
+          <b><%= kind === 'skills' ? 'Skill' : 'MCP' %> 能力登记</b>
+          <span>各项目按约定位置（<code>skills/&lt;id&gt;/SKILL.md</code> / <code>mcp/tools.json</code> + <code>mcp.example.json</code>）声明；ServiceBoard 发现后登记到 <code>data/services/_capabilities/</code>，可通过「忽略 / 附加」非侵入式覆盖。</span>
+        </div>
+        <div class="caps-bar-actions">
+          <span class="caps-count" data-caps-count><%= caps.length %> 个服务已登记</span>
+          <button type="button" class="btn" data-caps-discover>发现并注册</button>
+        </div>
+      </section>
+    <% } %>
+
+    <% if (kind === 'devAssets') { %>
+      <section class="asset-panel">
+        <div class="asset-toolbar">
+          <input type="search" data-filter placeholder="筛选开发资产（仓库 / 类型 / 说明）…" />
+          <span class="asset-hint">真源：开发资产根目录下的独立 git 仓库；有服务卡标记者由看板纳管 demo 站</span>
+        </div>
+        <table class="asset-table">
+          <thead><tr><th>仓库</th><th>名称</th><th>类型</th><th>版本</th><th>看板服务</th><th>静态网站</th><th>路径</th><th>说明</th></tr></thead>
+          <tbody data-rows>
+            <% assets.devAssets.forEach(function (asset) { %>
+              <tr data-search="<%= (asset.id + ' ' + asset.name + ' ' + asset.type + ' ' + asset.serviceId + ' ' + asset.webUrl + ' ' + asset.desc).toLowerCase() %>">
+                <td><code><%= asset.id %></code></td>
+                <td><b><%= asset.name %></b></td>
+                <td><%= asset.type %></td>
+                <td><%= asset.version || '—' %></td>
+                <td><%= asset.serviceId || '—' %></td>
+                <td class="asset-static">
+                  <% if (asset.webUrl) { %>
+                    <a href="<%= asset.webUrl %>" target="_blank" rel="noopener" title="打开静态站">静态启动 ↗</a>
+                    <div class="asset-sub">ServiceBoard 托管 · 无独立进程</div>
+                  <% } else { %>—<% } %>
+                </td>
+                <td><code title="<%= asset.path %>"><%= asset.path %></code></td>
+                <td class="asset-desc" title="<%= asset.desc %>"><%= asset.desc %></td>
+              </tr>
+            <% }); %>
+            <% if (!assets.devAssets.length) { %><tr><td colspan="8" class="asset-empty">未在 assetsRoot 下发现 git 仓库</td></tr><% } %>
+          </tbody>
+        </table>
+      </section>
+    <% } else if (kind === 'skills') { %>
+      <section class="asset-panel">
+        <div class="asset-toolbar">
+          <input type="search" data-filter placeholder="筛选 Skills（名称 / 工程 / 工具）…" />
+          <span class="asset-hint"><%= assets.totals.skills %> 个技能，分布在 <%= assets.totals.skillProjects %> 个工程 · 真源：各工程 <code>skills/&lt;id&gt;/SKILL.md</code>（含历史单数 <code>skill/</code>）与 <code>.codebuddy/skills/&lt;id&gt;/SKILL.md</code></span>
+        </div>
+        <table class="asset-table">
+          <thead><tr><th>技能</th><th>工程</th><th>版本</th><th>来源</th><th>声明工具</th><th>文件</th></tr></thead>
+          <tbody data-rows>
+            <% assets.skills.forEach(function (skill) { %>
+              <tr data-search="<%= (skill.name + ' ' + skill.description + ' ' + skill.project + ' ' + skill.tools.join(' ')).toLowerCase() %>">
+                <td><b><%= skill.name %></b><div class="asset-sub"><%= skill.description %></div></td>
+                <td><%= skill.project %></td>
+                <td><%= skill.version %></td>
+                <td><%= skill.source === 'codebuddy' ? 'CodeBuddy 项目级' : '工程内建' %></td>
+                <td><%= skill.tools.length ? skill.tools.join(', ') : '—' %></td>
+                <td><code title="<%= skill.path %>"><%= skill.path %></code></td>
+              </tr>
+            <% }); %>
+            <% if (!assets.skills.length) { %><tr><td colspan="6" class="asset-empty">未在 projectsRoot 下发现 SKILL.md</td></tr><% } %>
+          </tbody>
+        </table>
+      </section>
+    <% } else { %>
+      <section class="asset-panel">
+        <div class="asset-toolbar">
+          <input type="search" data-filter placeholder="筛选 MCP（服务 / 工程 / 工具名）…" />
+          <span class="asset-hint"><%= assets.mcp.length %> 个 MCP 服务，分布在 <%= mcpProjectsCount %> 个工程 · 真源：服务卡 <code>mcp</code> 声明，工具数只认声明</span>
+        </div>
+        <table class="asset-table">
+          <thead><tr><th>服务</th><th>工程</th><th>层 / 域</th><th>传输</th><th>Server</th><th>工具数</th><th>工具清单</th></tr></thead>
+          <tbody data-rows>
+            <% assets.mcp.forEach(function (item, i) { %>
+              <tr class="mcp-row" data-mcp-row="<%= i %>" data-cap-id="<%= item.id %>" tabindex="0" role="button" aria-expanded="false" aria-controls="mcp-detail-<%= i %>"
+                  data-search="<%= (item.id + ' ' + item.name + ' ' + mcpProj(item) + ' ' + item.server + ' ' + item.toolNames.join(' ')).toLowerCase() %>">
+                <td><span class="mcp-caret" aria-hidden="true"><svg ui-name="chevron-right" size="12"></svg></span><b><%= item.name %></b><div class="asset-sub"><%= item.id %></div></td>
+                <td><code><%= mcpProj(item) || '—' %></code></td>
+                <td><%= item.layer %> / <%= item.domain %></td>
+                <td><%= item.transport %></td>
+                <td><%= item.server %></td>
+                <td><b><%= item.tools %></b></td>
+                <td class="asset-tools" title="<%= item.toolNames.join(', ') %>"><%= item.toolNames.length ? '点击展开 ' + item.tools + ' 个工具' : '—' %></td>
+              </tr>
+              <tr class="mcp-detail-row" id="mcp-detail-<%= i %>" data-mcp-detail="<%= i %>" hidden>
+                <td colspan="7">
+                  <div class="mcp-detail">
+                    <div class="mcp-detail-meta">
+                      <span>接入方式：<b><%= item.transport %></b></span>
+                      <span>Server：<code><%= item.server %></code></span>
+                      <span><%= item.transport === 'stdio' ? '拉起命令' : '服务地址' %>：<code><%= (item.transport === 'stdio' ? item.command : item.url) || '—' %></code></span>
+                    </div>
+                    <% if (item.note) { %><p class="mcp-detail-note"><%= item.note %></p><% } %>
+                    <div class="mcp-detail-label">注册工具（<%= item.toolNames.length %> 个 · 鼠标划选可复制）</div>
+                    <% if (item.toolNames.length) { %>
+                      <table class="mcp-tool-table">
+                        <thead><tr><th>#</th><th>工具</th></tr></thead>
+                        <tbody>
+                          <% item.toolNames.forEach(function (tool, ti) { %>
+                            <tr><td class="mcp-tool-idx"><%= ti + 1 %></td><td><code><%= tool %></code></td></tr>
+                          <% }); %>
+                        </tbody>
+                      </table>
+                    <% } else { %><p class="mcp-detail-none">未登记工具清单</p><% } %>
+                    <div class="cap-editor" data-cap-editor="<%= item.id %>" data-cap-loaded="0">
+                      <div class="cap-editor-head">
+                        <span>能力登记（非侵入式覆盖）</span>
+                        <span class="cap-state" data-cap-state>读取中…</span>
+                      </div>
+                      <div class="cap-editor-body" data-cap-body hidden>
+                        <label class="cap-ignore">
+                          <input type="checkbox" data-cap-ignore-mcp /> 忽略项目发现的 MCP（改用附加声明）
+                        </label>
+                        <label class="cap-additional">
+                          <span>附加声明（JSON，留空表示不附加；会整体替代发现值）</span>
+                          <textarea data-cap-additional rows="4" placeholder='{"server":"…","transport":"stdio","command":"…","args":[],"tools":[]}'></textarea>
+                        </label>
+                        <div class="cap-editor-actions">
+                          <button type="button" class="btn ghost" data-cap-save>保存覆盖</button>
+                          <span class="cap-msg" data-cap-msg></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+            <% if (!assets.mcp.length) { %><tr><td colspan="7" class="asset-empty">暂无服务登记 mcp 声明</td></tr><% } %>
+          </tbody>
+        </table>
+      </section>
+    <% } %>
+
+    <p class="hint">
+      研发资产不构成分层、不占运行时五层：不进启动链、不算影响面、不参与级联启停。服务卡片上的 🔧 角标
+      仍是单服务快捷入口；这里给的是全量视图。三类数据全部从既有真源扫出，看板不维护第二份清单。
+    </p>
+  </main>
+
+  <script type="module" src="/static/js/uikit-bridge.js?v=<%= assetV %>"></script>
+  <script src="/static/js/assets.js?v=<%= assetV %>"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+/* 守护：开关只在详情抽屉里，简略卡片上只留淡蓝光晕表示"已守护"。
+   光晕用 outline + filter，不碰 box-shadow——状态灯那条 inset 色条和选中描边都在 box-shadow 上，
+   覆盖会让"离线/告警"的状态表达一起丢掉。 */
+
+/* 详情操作区里的守护按钮（复用 .btn.ghost 的尺寸，只加开启态配色） */
+.guard-btn.is-on {
+  color: #7dd3fc;
+  border-color: rgba(125, 211, 252, 0.55);
+  background: rgba(96, 165, 250, 0.12);
+}
+
+.guard-btn.busy { opacity: .5; pointer-events: none; }
+
+/* 三种卡片视图共用同一份状态类（见 public/js/view.js 的 updateNode） */
+.arch-card.is-guarded,
+.svc.is-guarded,
+.net-node.is-guarded {
+  outline: 1px solid rgba(96, 165, 250, 0.62);
+  outline-offset: 2px;
+  filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.5));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guard-btn { transition: none; }
+}

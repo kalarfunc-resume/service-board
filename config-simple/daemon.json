@@ -1,0 +1,14 @@
+{
+  "$doc": "OS 级守护清单模板（演示）：只登记 A 类常驻 HTTP 服务；services 对应 data-simple 的 5 个虚构服务，真实清单在本机 config/daemon.json（不入库）。",
+  "taskPrefix": "Demo-Daemon-",
+  "pollSeconds": 10,
+  "restartDelaySeconds": 5,
+  "logDays": 7,
+  "services": [
+    "ZephyrLoom",
+    "CobaltLedger",
+    "TideRelay",
+    "QuillIndex",
+    "MossVault"
+  ]
+}

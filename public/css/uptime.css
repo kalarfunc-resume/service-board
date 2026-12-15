@@ -1,0 +1,60 @@
+/* ===== uptime —— 首页顶栏的 24h 可用率色条 =====
+ * 数据：GET / 时的 metrics.summary(24)，每小时一格；颜色与图例同一套语义
+ * （绿=正常 / 黄=有掉线 / 红=大面积故障 / 灰=无样本）。
+ */
+
+.uptime {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.uptime-label {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.uptime-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.uptime-seg {
+  width: 6px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--idle);
+  opacity: 0.35;
+}
+
+.uptime-seg--ok {
+  background: var(--ok);
+  opacity: 0.85;
+}
+
+.uptime-seg--warn {
+  background: var(--alert);
+  opacity: 0.95;
+}
+
+.uptime-seg--err {
+  background: var(--err);
+  opacity: 0.95;
+}
+
+.uptime-ratio {
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* 窄屏顶栏拥挤：色条退化为纯图标宽度不划算，直接藏掉（数据仍在 /api/metrics/uptime） */
+@media (max-width: 1100px) {
+  .uptime { display: none; }
+}

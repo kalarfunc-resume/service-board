@@ -1,0 +1,36 @@
+{
+  "discovered": {
+    "mcp": {
+      "server": "moss-vault",
+      "transport": "stdio",
+      "command": "{{ENV_ROOT}}\\node\\node.exe",
+      "args": [
+        "{{PROJECTS_ROOT}}\\MossVault\\mcp\\server.js"
+      ],
+      "url": "",
+      "tools": [
+        "vault_put",
+        "vault_get"
+      ],
+      "hint": "演示模板：虚构缓存服务的 MCP 工具清单。",
+      "note": "",
+      "sources": [
+        "mcp/tools.json"
+      ]
+    },
+    "skills": []
+  },
+  "ignore": {
+    "mcp": false,
+    "skills": []
+  },
+  "additional": {
+    "mcp": null,
+    "skills": []
+  },
+  "discoveredAt": "2026-12-15T00:00:00.000Z",
+  "sources": [
+    "projectsRoot"
+  ],
+  "projectsRoot": "{{PROJECTS_ROOT}}"
+}

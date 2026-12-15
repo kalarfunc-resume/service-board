@@ -1,0 +1,69 @@
+/* ===== uikit-align —— 看板设计令牌 → UIKit 设计令牌映射（换肤单一真源） =====
+ * 前端组件已全部切到 UIKit（/uikit/*），但配色沿用看板的暗色体系：
+ * 这里把 base.css 的 :root 变量转发进 UIKit 的 --ui-* 令牌，
+ * 组件（ui-button / ui-tag / ui-alert …）自动落在看板视觉语言上。
+ * 亮色主题（prefers-color-scheme: light）不覆盖：UIKit theme.css 自带亮色值，直接生效。
+ */
+:root {
+  --ui-color-bg: var(--bg);
+  --ui-color-surface: var(--panel);
+  --ui-color-surface-2: var(--panel-2);
+  --ui-color-border: var(--line);
+  --ui-color-border-strong: #30363d;
+  --ui-color-text: var(--text);
+  --ui-color-text-muted: var(--muted);
+  --ui-color-text-subtle: #6e7681;
+
+  --ui-color-primary: var(--accent);
+  --ui-color-primary-hover: #79b8ff;
+  --ui-color-primary-active: #1f6feb;
+  --ui-color-primary-soft: rgba(88, 166, 255, 0.16);
+  --ui-color-on-primary: #0d1117;
+
+  --ui-color-success: var(--ok);
+  --ui-color-success-soft: var(--ok-soft);
+  --ui-color-warning: var(--warn);
+  --ui-color-warning-soft: var(--alert-soft);
+  --ui-color-danger: var(--err);
+  --ui-color-danger-soft: rgba(248, 81, 73, 0.18);
+  --ui-color-info: #58a6ff;
+  --ui-color-info-soft: rgba(88, 166, 255, 0.16);
+
+  --ui-font-sans: -apple-system, "Segoe UI", "Microsoft YaHei", Roboto, sans-serif;
+}
+
+/* 命令式确认框（UIKIT.confirmDialog）保留多行文案：
+ * 看板所有启停 / 重启 / 删除的确认串都用 \n 分行说明连带影响，
+ * confirm.js 的 .confirm-body 是 Light DOM，全局样式可直接命中；
+ * 默认 HTML 会把 \n 折叠成空格，这里显式还原成换行，语义不丢。 */
+.confirm-body {
+  white-space: pre-line;
+}
+
+/* ===== 宿主契约：ui-* 宿主只当布局容器 =====
+ * UIKit 是 Light DOM 组件，视觉节点在宿主内部（button.ui-btn / div.alert / div.segmented）。
+ *
+ * 2026-11-24 的"框里套框"根因不是样式权重不够，而是**宿主身上还挂着看板的旧视觉类**
+ * （.btn / .pinbar / .view-switch）：宿主画一层边框 + 背景 + 内边距，内层再画一层。
+ * 当时的临时修法是整段 !important 复位宿主；回归时改成了从源头摘掉这些类
+ * （模板里换成 ui-variant / ui-size 属性，CSS 里删掉重复视觉），所以那份补偿已经删除。
+ *
+ * 新增用法请守住这条：**别把业务视觉类加到 ui-* 宿主上**。需要定位/留白就写布局类
+ * （.pinbar 只留 sticky + margin），需要改外观就用组件属性或 --ui-* 变量。
+ * 缺了这条，就会再次需要 !important 去补救，而那种补救会顺手压掉组件自己的 hover / focus。
+ */
+
+/* 按钮组拼接：宿主不再是描边实体，拼接改到内层 .ui-btn 上，仍是一条分隔线而不是三条边 */
+.btn-group ui-button:defined > .ui-btn {
+  border-radius: 0;
+  border-right-width: 0;
+}
+.btn-group ui-button:defined:first-child > .ui-btn {
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+.btn-group ui-button:defined:last-child > .ui-btn {
+  border-right-width: 1px;
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}

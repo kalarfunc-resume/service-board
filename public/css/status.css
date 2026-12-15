@@ -1,0 +1,319 @@
+/* ===== status —— 状态点、告警条、右侧硬件浮窗 =====
+ * 来源：原 public/style.css 第 402-554 行
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ */
+
+/* ---------- 状态点 ----------
+ * 红绿色弱可读版：颜色之外再叠一层"形态 + 动效"，语义不单靠色相承载。
+ *   正常    = 浅绿实心 + 呼吸光晕（灯亮着，在呼吸）
+ *   加载中  = 蓝色实心 + 快速呼吸（过渡态，故意不走黄色，黄色留给异常）
+ *   异常    = 黄色实心 + 硬切闪烁
+ *   离线    = 灰色实心、无光晕（灯灭了）
+ *   待加载 / 未拉起 / 未知 = 灰色【实线】空心圈（在线，但里面没东西在跑）
+ *   规划中  = 灰色【虚线】空心圈（还没建）
+ * 空心圈和实心灯一样有边框，且边框线型与卡片的边框线型一一对应（见 02/03/15），
+ * 图上不用读文字就能分清"待加载"和"规划中"。
+ */
+.dot {
+  width: 9px;
+  height: 9px;
+  /* 占位边框：实心态与空心态之间切换时尺寸不变，卡片不会抖一下 */
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--idle);
+  --glow: rgba(125, 133, 144, 0.4);
+  flex: 0 0 auto;
+}
+/* standby：在线但不需要往下加载什么（网关这类按需拉起的路由器）——灯和 ready 一样是
+   浅绿实心 + 呼吸，因为"能不能用"的答案是能；文字由词表区分，别把稳态画成待加载。 */
+.dot.status-ready,
+.dot.status-standby {
+  background: var(--ok);
+  --glow: var(--ok-soft);
+  /* 静态光晕是兜底：动画被关掉（prefers-reduced-motion）时它留在原地 */
+  box-shadow: 0 0 0 2px var(--ok-soft);
+  animation: breathe 2.6s ease-in-out infinite;
+}
+.dot.status-warming {
+  background: var(--accent);
+  --glow: rgba(88, 166, 255, 0.28);
+  animation: breathe 1.1s ease-in-out infinite;
+}
+/* 待加载：实线空心圈——和卡片上的实线灰边同一套读法 */
+.dot.status-idle,
+.dot.status-stopped,
+.dot.status-unknown {
+  background: transparent;
+  border: 1px solid var(--muted);
+}
+.dot.status-offline { background: var(--off); }
+.dot.status-error {
+  background: var(--alert);
+  --glow: var(--alert-soft);
+  box-shadow: 0 0 0 3px var(--alert-soft);
+  animation: blink 1.05s steps(2, jump-none) infinite;
+}
+/* 规划中：虚线空心圈。
+   9px 的小圆上 `border: dashed` 会切成 1px 一截的碎段，实机上就是一圈毛边，
+   和上面的实线空心圈几乎分不开——所以这里用 conic-gradient 画 9 段弧，
+   再用 mask 把中间挖空，才是真能看出"一段一段"的虚线圈。 */
+.dot.status-planned {
+  background: repeating-conic-gradient(var(--muted) 0deg 20deg, transparent 20deg 40deg);
+  border: 0;
+  /* closest-side 不能省：radial-gradient 默认按 farthest-corner 取半径（＝对角），
+     圆环那一段会整个落到盒子外面，画出来什么都看不见 */
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 74%, #000 76%);
+          mask: radial-gradient(circle closest-side, transparent 0 74%, #000 76%);
+}
+
+/* 呼吸灯：只让外圈光晕涨大再散掉，灯本体始终亮着——
+   别改 opacity，否则状态点在半个周期里是灰的，扫一眼会读成"没在线" */
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 2px var(--glow); }
+  50% { box-shadow: 0 0 0 7px transparent; }
+}
+/* 闪烁：用 steps 硬切（不是淡入淡出），一眼能看出"这里在报警" */
+@keyframes blink {
+  0% { box-shadow: 0 0 0 3px var(--glow); opacity: 1; }
+  100% { box-shadow: 0 0 0 6px transparent; opacity: 0.28; }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+/* 系统的"减少动态效果"要尊重：动效全关（用 !important 兜住后面几个文件里的同类声明），
+   关掉之后颜色、空心/实心、实线/虚线仍然分得清状态 */
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .arch-card,
+  .svc,
+  .net-node { animation: none !important; }
+}
+
+/* ---------- 告警 ---------- */
+.warnings { display: flex; flex-direction: column; gap: 8px; }
+.warnings[hidden] { display: none; }
+/* .warn 已并入 ui-alert（type="warning"）：宿主不再挂这个类，
+   这里保留一条空壳会让人误以为还有第二套外观，直接不写。 */
+
+/* ---------- 置顶告警：服务有版本更新（代码改了没重启） ----------
+   独立于下面 .warnings 里的服务告警：贴在顶栏下沿，滚动时始终在最上面，且可以手动关掉。
+   `top` 用 main.js 量出来的 --topbar-h（顶栏高度会随按钮换行变化）。 */
+/* 置顶告警的**宿主**只管定位与留白：边框 / 内边距 / 底色 / 文字色全部由 ui-alert 的
+   .alert 提供。以前这里同时写视觉，宿主一层 + 内层一层，看起来就是两个套着的框。
+   sticky / z-index / margin 这些布局语义留在宿主上，内部节点替代不了。 */
+.pinbar {
+  position: sticky;
+  top: var(--topbar-h, 68px);
+  z-index: 39;               /* 顶栏是 40：两者不重叠，但滚动的卡片不能盖住这条 */
+  display: block;
+  margin: 12px 24px 0;
+}
+/* ui-alert 的默认插槽落在内层 .message（display:block），宿主里写 flex 没用；
+   三个子节点自己组成一行，文字吃掉剩余宽度，两个按钮才贴到最右。 */
+.pinbar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pinbar-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pinbar-close {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #b9a06a;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.pinbar-close:hover { background: rgba(210, 153, 34, 0.18); color: #e3b341; }
+.warn-btn {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border: 1px solid rgba(210, 153, 34, 0.55);
+  border-radius: 7px;
+  background: rgba(210, 153, 34, 0.16);
+  color: #e3b341;
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.warn-btn:hover { background: rgba(210, 153, 34, 0.3); border-color: var(--warn); }
+.warn-btn:disabled { opacity: 0.6; cursor: progress; }
+
+/* ---------- 右侧硬件栏（.layout 的第二列） ---------- */
+/* 从 fixed 浮窗改成布局列：与编排区顶对齐、随页面滚动一起走（sticky 只在大屏保留），
+   不再悬浮在内容之上，也不再靠 padding-right 给它让位。 */
+.hud {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: sticky;
+  /* 置顶的版本更新告警露出来时由 view.js 写 --pin-h，给它让出高度：
+     否则两者都贴顶，滚动时那条会压住硬件栏的 CPU 块 */
+  top: calc(78px + var(--pin-h, 0px));
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 窄屏收成单列：硬件栏落到编排区下方，横排一溜，别把编排图挤成一条缝 */
+@media (max-width: 1180px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .hud {
+    grid-column: 1;
+    grid-row: auto;
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .hud-block { flex: 1 1 220px; }
+}
+.hud-block {
+  /* 卡片右下角留一个绝对定位的动作位（「释放 WSL」这类单点操作） */
+  position: relative;
+  padding: 12px 14px;
+  background: rgba(22, 27, 34, 0.94);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  backdrop-filter: blur(10px);
+}
+/* 卡片右下角的快捷动作：尺寸压到最小，别抢数字的主视觉 */
+.hud-act {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--muted);
+  background: rgba(27, 34, 44, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.hud-act:hover { color: var(--text); border-color: var(--accent); }
+.hud-act:disabled { opacity: 0.55; cursor: progress; }
+/* 带动作按钮的卡片：副标题右侧留白，免得文字压到按钮下面 */
+.hw-sub-act { padding-right: 78px; }
+.hw-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.hw-label { color: var(--muted); font-size: 12px; letter-spacing: 0.6px; }
+.hw-value { font-size: 15px; font-variant-numeric: tabular-nums; }
+.hw-sub {
+  margin: 6px 0 0;
+  color: #7d8a99;
+  font-size: 11.5px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+/* 第二行放型号/单元这类补充信息：单独一行，避免把用量挤成半截 */
+.hw-sub-line {
+  display: block;
+  margin-top: 1px;
+  color: #55616e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 抽屉打开时右侧硬件浮窗让位，避免两栏叠在一起 */
+body.detail-open .hud {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease;
+}
+.bar {
+  margin-top: 8px;
+  height: 6px;
+  border-radius: 999px;
+  background: #0f141b;
+  overflow: hidden;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.4s ease, background 0.4s ease;
+}
+.bar > i[data-level="mid"] { background: var(--warn); }
+.bar > i[data-level="high"] { background: var(--err); }
+
+.hud-run h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.badge {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.run-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 42vh;
+  margin: 10px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.run-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: var(--panel-2);
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.run-item:hover { background: #202834; }
+/* 名字一律单行省略：长模型名换行会把 PID/内存挤到第二行，看着像两行表格 */
+.run-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-pid { flex: 0 0 auto; margin-left: auto; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.run-mem {
+  flex: 0 0 auto;
+  min-width: 52px;
+  color: #5c6875;
+  font-size: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.run-empty { color: var(--muted); font-size: 12px; }

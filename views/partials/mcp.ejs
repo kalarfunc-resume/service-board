@@ -1,0 +1,11 @@
+<%# MCP 角标：操作区里一枚扳手，静止时说明"这服务具备 MCP"；
+    鼠标一进节点它就隐去，胶囊与说明浮层由 partials/mcp-fx.ejs 负责。 %>
+<%# 结构与 public/js/arch.js 的 mcpHtml() 必须一致：首屏走这里，之后由前端重建 %>
+<%# 图标沿用描边 SVG 扳手（currentColor），和卡片上其它快捷开关同一套视觉语言 %>
+<% if (item.mcp) { %>
+  <span class="mcp" role="note" tabindex="0" data-mcp="<%= item.id %>"
+        aria-label="<%= item.mcp.title || item.mcp.brief || 'MCP' %>"
+        title="<%= item.mcp.title || item.mcp.brief || 'MCP' %>">
+    <svg class="mcp-icon" ui-name="tool" size="13" aria-hidden="true"></svg>
+  </span>
+<% } %>

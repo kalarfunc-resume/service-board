@@ -1,0 +1,36 @@
+{
+  "title": "演示服务集群",
+  "refreshMs": 3000,
+  "probeTimeoutMs": 6000,
+  "projectsRoot": "{{PROJECTS_ROOT}}",
+  "assetsRoot": "{{ASSETS_ROOT}}",
+  "envRoots": [
+    "{{ENV_ROOT}}",
+    "{{ASSETS_ROOT}}"
+  ],
+  "layerLabels": [
+    "聚合层",
+    "公共应用层",
+    "服务层",
+    "中间件",
+    "基础设施"
+  ],
+  "domainLabels": [
+    "协同入口",
+    "公共应用",
+    "业务中台",
+    "工具",
+    "技术中间件",
+    "运行环境",
+    "数据存储",
+    "模型服务",
+    "研发底座"
+  ],
+  "logNav": {
+    "access": {
+      "name": "接入层",
+      "desc": "演示日志的一级分类；层名与层序只由 layerLabels 决定"
+    }
+  },
+  "note": "公开仓库的演示模板：5 个虚构服务覆盖五层并组成依赖树，用来展示分层、依赖、探活与能力登记；真实机器的数据在 gitignore 的 data/ 里，加载器优先读它，缺失时才回落到本目录。"
+}

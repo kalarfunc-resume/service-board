@@ -1,0 +1,6 @@
+<%# 卡片右侧操作区：现在只放「↗ 打开」（启动/停止已移到左侧状态灯，hover 时灯变按钮）。
+   用 <span> 是因为父级本身就是 button；「↗ 打开」只在在线时给：没起的服务点进去只有连接被拒。 %>
+<% if (item.webUrl && item.online) { %>
+  <span class="quick quick-open" role="link" tabindex="0" data-open="<%= item.webUrl %>"
+        title="在浏览器打开 <%= item.name %>（<%= item.webUrl %>）"><svg ui-name="external-link" size="13" aria-hidden="true"></svg></span>
+<% } %>

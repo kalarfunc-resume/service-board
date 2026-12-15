@@ -1,0 +1,175 @@
+/* ===== spine —— 调度脊线/辖区、展开条 =====
+ * 来源：原 public/style.css 第 992-1116 行
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ */
+
+/* ---------- 辖区连线：上级节点向下"长"出一片辖区 ---------- */
+/* 不做两点之间的直连：网关卡片一百多像素宽，它下面的辖区几百像素，
+   一根竖线接不上这块面积，看着像两块不相干的东西被一根针钉着。
+   改成从卡片左下角、右下角各引一条贝塞尔曲线向外张开，落到辖区左右上角，
+   中间填一层淡色 —— 读起来是这个节点向下展开成了辖区。
+   形状要按实测尺寸算（卡片中心、卡片宽度、两层之间的净空），
+   所以 path 由 arch.syncFunnels() 写进 SVG，这里只给外观。 */
+.arch-group--domain { position: relative; }
+
+/* 辖区上方留出弧线的空间，不然梯形被压成一条缝，看不出张开的形状 */
+.arch-group--domain { margin-top: 14px; }
+
+/* 通道常态就在，但只给一层很淡的暗示：让人看出"这片辖区是从上面那个节点长出来的"，
+   又不至于四条弧线抢走视线。双击展开时同一条通道才亮起来（见下面的 --expanded）。 */
+.domain-funnel {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 100%;
+  pointer-events: none;   /* 别挡住辖区的点击 */
+  overflow: visible;
+  z-index: 2;
+}
+.domain-funnel-fill { fill: rgba(63, 190, 200, 0.03); }
+.domain-funnel-line {
+  fill: none;
+  stroke: rgba(63, 190, 200, 0.22);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  transition: stroke 0.18s ease;
+}
+/* 展开的那片：通道跟着成为主角 */
+.arch-group--expanded .domain-funnel-line { stroke: rgba(63, 190, 200, 0.75); stroke-width: 2; }
+.arch-group--expanded .domain-funnel-fill { fill: rgba(63, 190, 200, 0.1); }
+
+/* 被选中的调度者：加一圈青色描边，和下方接上的脊线同一色系。
+   选择器要盖过 .arch-card.status-ready 之类的双类规则，所以写成 .arch-card.arch-card--*。 */
+.arch-card.arch-card--pinned {
+  border-color: rgba(63, 190, 200, 0.75);
+  background: rgba(63, 190, 200, 0.12);
+  box-shadow: 0 0 0 1px rgba(63, 190, 200, 0.25), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* 详情抽屉里正在看的那张卡：蓝色描边，和"点开谁"对得上 */
+.arch-card.arch-card--selected:not(.arch-card--pinned) {
+  border-color: rgba(88, 166, 255, 0.7);
+  box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.28);
+}
+
+/* 辖区用实线框 + 底色，表明这批接口登记卡归上面那个 owner 管，而不是自成一层。
+   默认只留很淡的框，选中对应 owner 时才由 .arch-group--linked 点亮。 */
+.arch-group--domain {
+  border-style: solid;
+  border-color: rgba(63, 190, 200, 0.2);
+  background: rgba(63, 190, 200, 0.03);
+}
+/* 整个辖区框可点（点了置顶并点亮上方脊线）：给手型和 hover 反馈，
+   否则框里空着的时候没人知道这块能点。 */
+.arch-group--domain {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.arch-group--domain:hover {
+  border-color: rgba(63, 190, 200, 0.45);
+  background: rgba(63, 190, 200, 0.07);
+}
+
+/* 被置顶的辖区：从"常年挂框"变成"选中才点亮"（写在 --domain 之后才盖得住） */
+.arch-group--domain.arch-group--linked {
+  border-color: rgba(63, 190, 200, 0.55);
+  background: rgba(63, 190, 200, 0.08);
+  box-shadow: inset 0 0 24px rgba(63, 190, 200, 0.08);
+}
+.arch-group--domain > .arch-group-title {
+  color: #3fbec8;
+  font-weight: 600;
+}
+
+/* 卡片 + 展开条合成一列：展开条与卡片等宽，展开后只是这个节点变高，不占整行。 */
+.arch-node {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* 展开条
+   原先用 1px dashed var(--line)（#232b36）配 #161b22 底色，几乎看不见，
+   改成 accent 实线 + 左侧竖条，和"卡片被展开"这个动作对上。
+   contain: inline-size 让条里的 IP/延迟再长也不反过来把卡片撑宽。 */
+.card-more {
+  margin: 0;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid rgba(88, 166, 255, 0.42);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: rgba(88, 166, 255, 0.07);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.arch-node > .card-more { contain: inline-size; }
+
+/* 当前展开的那张卡：与展开块同一配色，像被按下的 tab */
+.arch-card--active,
+.svc.arch-card--active {
+  border-color: rgba(88, 166, 255, 0.85);
+  background: rgba(88, 166, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(88, 166, 255, 0.35);
+}
+/* ---------- 展开态：卡片 + 简略信息合成"一张卡" ----------
+   原先展开条是独立的圆角框、中间还留 6px 缝，读起来像"卡片下面又挂了一张卡"。
+   合并规则：去掉缝；卡片只留上圆角、展开条只留下圆角；两框上下重叠 1px，
+   让外框连成一条线；中间用一条淡虚线分隔——是一张卡的两个区，不是两张卡。
+   border-color 统一成 accent：卡片本来带 status 色（绿/红/灰），
+   不统一的话上下两半会是两种颜色的边框，合并就白做了。 */
+.arch-node:has(> .card-more) { gap: 0; }
+.arch-node:has(> .card-more) > .arch-card {
+  border-color: rgba(88, 166, 255, 0.85);
+  border-radius: 8px 8px 0 0;
+  /* 底色也统一：卡片本来按状态铺红/绿/灰底，和下半的淡蓝拼起来还是像两张。
+     状态语义交给卡内那颗状态点 + 文案，这里只留"标题区"该有的层次差。 */
+  background: rgba(88, 166, 255, 0.12);
+  /* .arch-card--active 的 inset 描边只包住上半张，合并后会成一条内部横线，去掉 */
+  box-shadow: none;
+}
+/* 合并成一张卡后不能再整体上浮，否则上下的边会错开 1~2px */
+.arch-node:has(> .card-more) > .arch-card:hover { transform: none; }
+.arch-node:has(> .card-more) > .card-more {
+  margin-top: -1px;
+  padding: 9px 14px;
+  border: 1px solid rgba(88, 166, 255, 0.85);
+  border-top: 1px dashed rgba(88, 166, 255, 0.28);
+  border-radius: 0 0 8px 8px;
+  background: rgba(88, 166, 255, 0.05);
+}
+
+/* 依赖树里同理（展开条是按卡片实测宽度内联定宽的，边框宽度一致才对得齐） */
+.org-node > .svc:has(+ .card-more) {
+  border-color: rgba(88, 166, 255, 0.85);
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, rgba(88, 166, 255, 0.16), rgba(88, 166, 255, 0.1));
+  box-shadow: none;
+}
+.org-node > .svc:has(+ .card-more):hover { transform: none; }
+.org-node > .svc + .card-more {
+  margin-top: -1px;
+  border: 1px solid rgba(88, 166, 255, 0.85);
+  border-top: 1px dashed rgba(88, 166, 255, 0.28);
+  border-radius: 0 0 10px 10px;
+  background: rgba(88, 166, 255, 0.05);
+}
+.org-node > .card-more { margin: 6px 0 0; align-self: center; }
+/* 条里两行信息。标签固定一列、值占右边剩余宽度并自己折行：
+   用 flex-wrap 的话长值会整体跳到下一行、左边留半行空白，还常把标签单独晾在上一行。
+   这里用两列网格 + minmax(0,1fr)，标签和值始终同排，值再长也只在自己那列里折。 */
+.more-grid { display: flex; flex-direction: column; gap: 3px; }
+.more-grid span {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 6px;
+  align-items: baseline;
+  min-width: 0;
+}
+.more-grid i { font-style: normal; color: var(--muted); opacity: 0.75; }
+.more-val {
+  min-width: 0;
+  font-style: normal;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}

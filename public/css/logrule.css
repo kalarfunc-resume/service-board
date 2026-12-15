@@ -1,0 +1,206 @@
+/* ===== logrule —— 日志等级解析配置面板 =====
+ * 从「聚合日志」页右键服务/源按钮打开（public/js/logrule.js）。
+ * 只有这一处用，但按约定单独成文件：新增样式不写回已有文件。
+ */
+
+.logrule-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(4, 7, 11, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.logrule {
+  display: flex;
+  flex-direction: column;
+  width: min(940px, 96vw);
+  max-height: 88vh;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.logrule-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.logrule-head h2 { font-size: 14.5px; }
+.logrule-sub { margin: 3px 0 0; color: var(--muted); font-size: 12px; word-break: break-all; }
+.logrule-x {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.logrule-x:hover { border-color: #3a4553; color: var(--text); }
+
+.logrule-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 14px 18px 6px; }
+.logrule-path { margin: 0 0 10px; color: #5c6875; font-size: 11.5px; word-break: break-all; }
+
+.logrule-grid { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.logrule-field { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.logrule-field--wide { display: flex; width: 100%; margin-bottom: 10px; }
+.logrule-field select,
+.logrule-field input,
+.logrule-row select,
+.logrule-fields input {
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0f141b;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+}
+.logrule-field--wide select { flex: 1 1 auto; min-width: 0; }
+.logrule-field input { width: 72px; }
+
+/* ---------- 每个等级一行 ---------- */
+/* 三列定宽：等级 / 匹配方式 / 参数。参数那列吃剩余宽度，
+   否则一行里塞"起始+长度+子串"会挤成两行，读起来像两个规则。 */
+.logrule-rules { display: flex; flex-direction: column; gap: 8px; }
+.logrule-row {
+  display: grid;
+  grid-template-columns: 54px 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.022);
+}
+.logrule-row.is-off { opacity: 0.62; }
+.logrule-lv {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.logrule-lv.lvl-debug { color: #6b7684; }
+.logrule-lv.lvl-info { color: #8b949e; }
+.logrule-lv.lvl-warn { color: #e3b341; }
+.logrule-lv.lvl-error { color: #ff7b72; }
+.logrule-lv.lvl-fatal { color: #ff9d97; }
+
+.logrule-fields {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.logrule-fields input { width: 62px; }
+.logrule-fields input[data-field="value"] { flex: 1 1 180px; width: auto; }
+.logrule-fields .logrule-wide { flex: 1 1 180px; width: auto; font-family: "Cascadia Mono", Consolas, monospace; }
+.logrule-fields .logrule-flags { width: 44px; text-align: center; font-family: "Cascadia Mono", Consolas, monospace; }
+
+.logrule-note { margin: 12px 0 0; color: #5c6875; font-size: 11.5px; line-height: 1.6; }
+.logrule-warn { margin: 8px 0 0; color: var(--warn); font-size: 11.5px; }
+
+/* ---------- 试算结果 ---------- */
+.logrule-preview {
+  margin: 12px 0 6px;
+  max-height: 230px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #080b10;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 11.5px;
+}
+.logrule-preview-head { position: sticky; top: 0; margin: 0; padding: 6px 10px; background: #0f141b; color: var(--muted); border-bottom: 1px solid var(--line); }
+.logrule-hit { display: flex; align-items: baseline; gap: 8px; padding: 1px 10px; white-space: nowrap; }
+.logrule-hit b { flex: 0 0 46px; font-size: 10.5px; }
+.logrule-hit i { flex: 0 0 40px; color: #4d5865; font-style: normal; }
+.logrule-hit span { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; color: #9aa7b5; }
+.logrule-hit.is-warn { box-shadow: inset 2px 0 0 rgba(210, 153, 34, 0.62); }
+.logrule-hit.is-error { box-shadow: inset 2px 0 0 rgba(248, 81, 73, 0.68); }
+.logrule-hit.is-fatal { box-shadow: inset 2px 0 0 var(--err); }
+.logrule-hit.lvl-debug b { color: #6b7684; }
+.logrule-hit.lvl-info b { color: #8b949e; }
+.logrule-hit.lvl-warn b { color: #e3b341; }
+.logrule-hit.lvl-error b { color: #ff7b72; }
+.logrule-hit.lvl-fatal b { color: #ff9d97; }
+
+/* ---------- 分组（页签）规则 ---------- */
+/* 与上面"每个等级一行"分开成段：同一行日志可以既有等级、又有页签，这是两件事 */
+.logrule-sec {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.logrule-sec h3 { font-size: 12.5px; }
+.logrule-sec-tip { color: #5c6875; font-size: 11.5px; }
+
+.logrule-groups { display: flex; flex-direction: column; gap: 8px; }
+/* 四列：页签名 / 方式（正则 | JSON 字段）/ 参数 / 删除。
+   方式这一列定宽，切到"JSON 字段"时参数只剩一个输入框，不会顶掉后面的按钮。 */
+.logrule-group {
+  display: grid;
+  grid-template-columns: minmax(0, 150px) 92px minmax(0, 1fr) 26px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(63, 190, 200, 0.035);
+}
+.logrule-group input,
+.logrule-group select {
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0f141b;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+}
+.logrule-group .logrule-fields { min-width: 0; }
+.logrule-add { align-self: flex-start; margin-top: 2px; }
+
+/* 试算结果里的页签标记：改分组规则时最想确认"这条会落到哪个页签" */
+.logrule-hit .logrule-group-tag {
+  flex: 0 0 auto;
+  max-width: 132px;
+  overflow: hidden;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: rgba(63, 190, 200, 0.14);
+  color: #7fd7de;
+  font-size: 10.5px;
+  font-style: normal;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 底栏 ---------- */
+.logrule-msg { padding: 0 18px; color: var(--muted); font-size: 12px; }
+.logrule-msg[data-tone="bad"] { color: var(--err); }
+.logrule-msg[data-tone="ok"] { color: var(--ok); }
+.logrule-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 18px 16px;
+}

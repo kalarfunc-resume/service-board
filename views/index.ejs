@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= pageTitle %></title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <%- include('partials/styles', { assetV: assetV }) %>
+</head>
+<body class="has-nav">
+  <%- include('partials/nav', { active: active }) %>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo"><svg ui-name="grid" size="18" aria-hidden="true"></svg></span>
+      <div>
+        <h1><%= state.title %></h1>
+        <p class="sub"><% if (lite) { %>迁移应用 · 只显示本安装包带入的服务　——　启动 / 停止 / 日志都在这里<% } else { %><%= state.layerLabels.join(' · ') %>　——　上游依赖下游<% } %></p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <%# 24h 可用率色条：每小时一格，绿=正常 黄=有掉线 红=大面积故障 空=无样本。
+          数据来自每分钟的定时采样（src/observe/metrics.js），首屏渲染一次，刷新页面即更新。 %>
+      <% if (uptime && uptime.buckets.length) { %>
+        <div class="uptime" title="近24h 可用率 <%= uptime.ratioText %>　·　CPU 均值 <%= uptime.host.cpuAvg == null ? '—' : uptime.host.cpuAvg + '%' %> · 内存均值 <%= uptime.host.memAvg == null ? '—' : uptime.host.memAvg + '%' %> · 磁盘剩余 <%= uptime.host.diskFreeGB == null ? '—' : uptime.host.diskFreeGB + 'GB' %>　（每小时一格，悬停看明细）">
+          <ui-tag size="sm" pill class="uptime-label">近24h</ui-tag>
+          <div class="uptime-bar">
+            <% uptime.buckets.forEach(function (bucket) { %>
+              <span class="uptime-seg uptime-seg--<%= bucket.tone %>" title="<%= bucket.title %>"></span>
+            <% }); %>
+          </div>
+          <b class="uptime-ratio"><%= uptime.ratioText %></b>
+        </div>
+      <% } %>
+      <span class="timestamp">更新于 <b data-role="generated"><%= state.generatedText %></b></span>
+      <%# ui-* 宿主只当布局容器：视觉一律走 UIKit 属性（variant / size），
+          不再叠看板的 .btn / .ghost 类——那是宿主与内层各画一层边框的根源 %>
+      <div class="btn-group" role="group" aria-label="批量操作">
+        <ui-button variant="secondary" size="sm" data-bulk="start" title="按依赖顺序启动所有可启动的节点">全部启动</ui-button>
+        <ui-button variant="secondary" size="sm" data-bulk="stop" title="按依赖倒序停止所有可停止的节点">全部停止</ui-button>
+        <ui-button variant="secondary" size="sm" data-bulk="restart" title="逐个停止再启动，按依赖顺序串行重启可重启的节点">全部重启</ui-button>
+      </div>
+      <ui-button variant="secondary" size="sm" id="refreshBtn">刷新</ui-button>
+    </div>
+  </header>
+
+  <%# 置顶告警：代码在进程启动后被改过（服务有版本更新）。
+      独立于下面 .warnings 里的服务告警——它跟着页面滚动一直贴在顶栏下沿，且可以手动关掉。
+      关掉后本进程不再提示（localStorage 记 PID），重启平台后若仍有漂移会重新出现。 %>
+  <ui-alert type="warning" class="pinbar" data-role="pinbar" <%= state.board && state.board.stale ? '' : 'hidden' %>>
+    <%# UIKit 把默认插槽内容放进 .message（display:block），三个子节点必须先自己组成 flex 行，
+        否则下面的 flex:1 / flex:0 全部落空，重启按钮会挤在文字后面而不是贴右。 %>
+    <div class="pinbar-row">
+      <span class="pinbar-text" data-role="pinbarText"
+            title="<%= (state.board && state.board.detail) || '' %>"><%= (state.board && state.board.warning) || '服务有版本更新' %></span>
+      <button type="button" class="warn-btn" data-board-restart>重启</button>
+      <button type="button" class="pinbar-close" data-pinbar-close
+              title="先不重启：关掉后本进程不再提示（重启平台后若仍有版本漂移会再出现）">×</button>
+    </div>
+  </ui-alert>
+
+  <main class="layout">
+    <section class="stage" id="stage">
+      <%# 一行两段：左边状态说明，右边「显示规划图」+ 视图切换（切换按钮贴最右） %>
+      <div class="stage-head">
+        <ul class="legend">
+          <%# 图例本身就是活的状态点：浅绿在呼吸、黄色在闪，颜色 + 形态 + 动效三重区分（红绿色弱友好）。
+              已组件化：UIKit 状态灯（语义就是从看板 .dot 体系抽取的，状态键一致） %>
+          <li title="浅绿实心 + 呼吸光晕 = 正常运行"><ui-status-dot status="ready"></ui-status-dot>在线</li>
+          <li title="灰色实线空心圈、卡片实线边框 = 服务在线但引擎待加载"><ui-status-dot status="idle"></ui-status-dot>待加载</li>
+          <li title="灰色实心、无光晕 = 离线（灯灭了）"><ui-status-dot status="offline"></ui-status-dot>离线</li>
+          <li title="黄色实心闪烁 + 卡片黄框 = 异常"><ui-status-dot status="error"></ui-status-dot>异常</li>
+          <li data-legend="planned" hidden title="灰色虚线空心圈、卡片虚线边框 = 规划中"><ui-status-dot status="planned"></ui-status-dot>规划中</li>
+        </ul>
+        <div class="stage-tools">
+          <%# 规划中的服务默认不显示；勾上才画卡片，图例里的「规划中」也跟着出现/收起 %>
+          <ui-switch class="switch-planned" data-role="showPlanned"
+                    title="勾选后才画「规划中」的服务（默认不显示，图例里的「规划中」一并收起）"></ui-switch>
+          <span class="switch-planned-text">显示规划图</span>
+          <%# 视图切换换成 UIKit 分段器：选项由 uikit-bridge 登记，切换在 main.js 接线 %>
+          <ui-segmented data-role="viewSwitch" role="group" aria-label="视图切换"></ui-segmented>
+        </div>
+      </div>
+
+      <div class="arch" data-view="arch" data-role="arch">
+        <% state.arch.forEach(function (layer) { %>
+          <div class="arch-layer">
+            <div class="arch-label" data-tone="<%= layer.tone %>"><span><%= layer.label %></span></div>
+            <div class="arch-body" data-tone="<%= layer.tone %>">
+              <%
+                // 首屏按"默认不显示规划图"渲染（服务端读不到 localStorage）：勾选后
+                // 由 render.js 的 withoutPlanned() 投影 + 重建补上，两边口径一致
+              %>
+              <% layer.groups.forEach(function (group) {
+                   var items = group.items.filter(function (item) { return !item.planned; });
+                   if (!items.length && !group.bridge) return;   // 规划节点被藏掉后剩下的空框，不画
+              %>
+                <div class="arch-group<%= group.bridge ? ' arch-group--domain' : '' %>" data-group-id="<%= group.bridge && group.parentId ? 'bridge:' + group.parentId : (group.domain ? 'domain:' + group.domain : 'group:' + (group.parentId || '') + ':' + group.items.map(function (item) { return item.id; }).join('+')) %>"<% if (group.bridge && group.parentId) { %> data-domain="<%= group.parentId %>" title="单击高亮归属，双击展开这个辖区"<% } %>>
+                  <% if (group.bridge) { %><svg class="domain-funnel" aria-hidden="true" preserveAspectRatio="none"><path class="domain-funnel-fill"></path><path class="domain-funnel-line"></path></svg><% } %>
+                  <% if (group.title) { %><span class="arch-group-title"><%= group.title %></span><% } %>
+                  <div class="arch-items">
+                    <% if (!items.length) { %><span class="arch-empty"><%= group.items.length ? '暂无节点 · 勾选「显示规划图」可见' : (group.hint || layer.emptyHint) %></span><% } %>
+                    <% items.forEach(function (item) { %>
+                      <button class="arch-card status-<%= item.status %><%= item.mcp ? ' has-mcp' : '' %><%= item.guarded ? ' is-guarded' : '' %>" data-service="<%= item.id %>"
+                              title="<%= item.name %> · <%= item.statusText %>">
+                        <%- include('partials/mcp-fx', { item: item }) %>
+                        <%- include('partials/dot', { item: item }) %>
+                        <span class="arch-card-text">
+                          <span class="arch-card-name"><%= item.name %></span>
+                          <span class="arch-card-sub" data-role="sub"><%= item.subtitle %></span>
+                        </span>
+                        <span class="card-actions">
+                          <%- include('partials/quick', { item: item }) %>
+                          <%- include('partials/mcp', { item: item }) %>
+                        </span>
+                      </button>
+                    <% }); %>
+                  </div>
+                </div>
+              <% }); %>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+
+      <div class="tree-bar" data-view="tree" data-role="treeBar" hidden>
+        <span class="tree-focus">焦点 <b data-role="treeFocus">—</b></span>
+        <ui-switch data-role="treeFull"
+                   title="勾选后把缩进树换成依赖网络：节点按层排、边是依赖，悬停看谁复用谁"></ui-switch>
+        <span>展示全景</span>
+        <span class="tree-tip" data-role="treeTip">点任意节点切换焦点</span>
+      </div>
+
+      <div class="org" data-view="tree" data-role="org" hidden>
+        <ul class="org-root">
+          <%
+            // 这个节点会不会画出卡片（shared 的重复引用不算，规划中的默认整枝不画）
+            function treeVisible(node) {
+              if (node.planned) return false;
+              if (node.hidden) return (node.children || []).some(treeVisible);
+              // shared 现在也画卡片（只是不展开子节点），所以它同样算"可见"
+              return true;
+            }
+            // 同一个服务在树里可能有多处引用：第一处带完整 children，后面的只是 shared 空壳。
+            // 首屏画的是「不含规划服务」的那棵树（后端 treeVisible 算好，与 render.js 同一份），
+            // 规划节点在这里天然不存在——以前是对全量树整枝 return，结果挂在规划上游下面的
+            // knowledge-search / vectordb / rdb / mq / doc-library / transcribe / crawler 全从树里消失。
+            function renderNode(node, depth) {
+              if (node.planned) return;
+              // 未加载的模型不画，但它的子节点要顶上来（WSL 挂在 llm 下面，不能跟着消失）
+              if (node.hidden) {
+                // 顶上来时跳过 shared：6 个模型各带一个 wsl，全顶就是 6 张一样的卡
+                (node.children || []).forEach(function (child) {
+                  if (!child.shared) renderNode(child, depth);
+                });
+                return;
+              }
+              // shared：同一服务被多个上游引用（WSL 被 6 个 vLLM 模型共享），
+              // 跟分层图 / flattenTree 同一口径，只画首次出现的那一处，
+              // 否则树里会叠出 6 张一样的「WSL 运行环境」，把整棵树撑得要横向滚动
+              // shared：同一服务被多处上游引用。这里照画（以前直接跳过，结果父节点下的
+              // 下游凭空消失，整棵树只剩几个光秃秃的根，看着像"依赖没生效"），
+              // 但不再展开它的子节点：data / rdb / mq 被十几处依赖，每处都摊开子树会宽到没法看。
+              var hasChildren = !node.shared && (node.children || []).some(treeVisible);
+          %>
+            <li class="org-node">
+              <button class="svc status-<%= node.status %><%= node.mcp ? ' has-mcp' : '' %><%= node.guarded ? ' is-guarded' : '' %>" data-service="<%= node.id %>"
+                      data-depth="<%= depth %>"
+                      title="<%= node.name %> · <%= node.statusText %>">
+                <%- include('partials/mcp-fx', { item: node }) %>
+                <span class="dot status-<%= node.status %>" data-role="dot"></span>
+                <span class="svc-text">
+                  <span class="svc-name"><%= node.name %></span>
+                  <span class="svc-sub" data-role="sub"><%= node.subtitle %></span>
+                </span>
+                <span class="card-actions">
+                  <%- include('partials/quick', { item: node }) %>
+                  <%- include('partials/mcp', { item: node }) %>
+                </span>
+              </button>
+              <% if (hasChildren) { %>
+                <ul class="org-children">
+                  <% node.children.forEach(function (child) { renderNode(child, depth + 1); }); %>
+                </ul>
+              <% } %>
+            </li>
+          <%
+            }
+          %>
+          <% (state.treeVisible || state.tree).forEach(function (node) { renderNode(node, 0); }); %>
+        </ul>
+      </div>
+
+      <%# 全景模式（勾「展示全景」）的容器：缩进树回答"层级怎么落"，网络图回答"谁复用谁"。
+          服务端渲染不出网络图（布点要靠实测/前端算），所以这里留空，由 tree.rerenderTree 填 %>
+      <div class="net" data-view="tree" data-role="net" hidden></div>
+
+      <p class="hint">点击卡片在右侧查看详情 · 点「模型网关」把接口登记的模型辖区置顶并连出喇叭线 · 点空白处或按 Esc 关闭</p>
+    </section>
+
+    <div class="ctxmenu" id="ctxmenu" hidden>
+      <ui-button variant="secondary" size="sm" data-view-pick="arch">分层图</ui-button>
+      <ui-button variant="secondary" size="sm" data-view-pick="tree">依赖树</ui-button>
+    </div>
+
+    <section class="warnings" data-role="warnings" <%= state.warnings.length ? '' : 'hidden' %>>
+      <%# 结构与 public/js/view.js 的 warningsHtml() 必须一致：首屏在这里直出，之后每轮 tick 由前端重画 %>
+      <% state.warnings.forEach(function (text) { %>
+        <ui-alert type="warning"><%= text %></ui-alert>
+      <% }); %>
+    </section>
+    <aside class="hud">
+    <section class="hud-block">
+      <div class="hw-row">
+        <span class="hw-label">CPU</span>
+        <b class="hw-value" data-hw="cpu">—</b>
+      </div>
+      <div class="bar"><i data-bar="cpu"></i></div>
+      <p class="hw-sub" data-hw="cpu-sub">采集中…</p>
+    </section>
+
+    <section class="hud-block">
+      <div class="hw-row">
+        <span class="hw-label">内存</span>
+        <b class="hw-value" data-hw="mem">—</b>
+      </div>
+      <div class="bar"><i data-bar="mem"></i></div>
+      <p class="hw-sub hw-sub-act" data-hw="mem-sub">采集中…</p>
+      <!-- 释放 WSL：先让网关卸权重，再清 guest 页缓存（不关机），见 POST /api/host/wsl/release -->
+      <button class="hud-act" type="button" data-env-release
+              title="卸载模型权重 + 回收 WSL 页缓存，进程保留；要连虚拟机一起关用 image.ps1 Stop">释放 WSL</button>
+    </section>
+
+    <section class="hud-block">
+      <div class="hw-row">
+        <span class="hw-label">显存</span>
+        <b class="hw-value" data-hw="gpu">—</b>
+      </div>
+      <div class="bar"><i data-bar="gpu"></i></div>
+      <p class="hw-sub" data-hw="gpu-sub">采集中…</p>
+    </section>
+
+    <section class="hud-block">
+      <div class="hw-row">
+        <span class="hw-label">WSL</span>
+        <b class="hw-value" data-env="mem">—</b>
+      </div>
+      <div class="bar"><i data-bar="wsl"></i></div>
+      <p class="hw-sub" data-env="sub">未运行</p>
+    </section>
+
+    <section class="hud-block hud-run">
+      <h3>运行中 <span class="badge" data-role="runCount">0</span></h3>
+      <ul class="run-list" data-role="runlist"></ul>
+    </section>
+    </aside>
+  </main>
+
+  <div class="detail" id="detail" hidden>
+    <div class="detail-body" data-role="detailBody"></div>
+  </div>
+
+  <ui-modal id="configModal" class="modal" hidden>
+    <span slot="title">修改端口 · <span id="cfgName"></span></span>
+    <form id="cfgForm" class="cfg-form"></form>
+    <p class="hint">写入对应工程的 .env（原文件备份为 .env.bak），重启服务后生效。</p>
+    <div slot="footer" class="modal-actions">
+      <ui-button variant="secondary" data-close>取消</ui-button>
+      <ui-button variant="primary" data-role="cfgSave">保存</ui-button>
+    </div>
+  </ui-modal>
+
+  <%# 「打包为应用」：预览依赖闭包 → 选选项 → 生成 zip → 下载。
+      生成的是独立的迁移安装包（含阉割版面板），不修改当前平台任何文件。 %>
+  <ui-modal id="packageModal" class="modal" hidden no-esc>
+    <span slot="title">打包为应用</span>
+    <div data-role="packageBody" class="package-body"></div>
+  </ui-modal>
+
+  <div class="picker" id="modelPicker" hidden>
+    <div class="picker-head">
+      <span class="picker-title">加载模型</span>
+      <span class="picker-budget" data-role="pickerBudget">读取模型注册表…</span>
+    </div>
+    <div class="picker-list" data-role="pickerList"></div>
+    <div class="picker-foot">
+      <span class="picker-sum" data-role="pickerSum"></span>
+      <ui-button variant="primary" data-role="pickerApply" disabled>加载所选</ui-button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script>
+    window.__REFRESH_MS__ = <%= state.refreshMs %>;
+    // 阉割版面板里不提供「打包为应用」：目标机器没有平台配置，也不该把包再套一层
+    window.__LITE__ = <%= lite ? 'true' : 'false' %>;
+  </script>
+  <%- include('partials/scripts', { assetV: assetV, lite: lite }) %>
+</body>
+</html>

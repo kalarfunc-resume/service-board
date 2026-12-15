@@ -1,0 +1,40 @@
+{
+  "id": "MossVault",
+  "order": 5,
+  "name": "苔匣",
+  "kind": "cache",
+  "layer": "基础设施",
+  "domain": "数据存储",
+  "host": "127.0.0.1",
+  "port": {
+    "value": 45287,
+    "label": "演示端口（真实值只在本地 data/）"
+  },
+  "probeType": "redis",
+  "dependsOn": [],
+  "requires": [],
+  "related": [],
+  "dependencyFiles": [],
+  "logs": [
+    {
+      "label": "运行日志",
+      "path": "{{PROJECTS_ROOT}}\\MossVault\\logs\\vault.log"
+    }
+  ],
+  "workDir": "./MossVault",
+  "installPath": "演示工程 {{PROJECTS_ROOT}}\\MossVault（虚构项目，仅用于公开仓库展示）",
+  "startHint": ".\\ops\\start.ps1",
+  "desc": "基础设施演示节点：键值缓存与短时暂存，是依赖树的叶子。HTTP 接口 /api/moss/put、/api/moss/get；MCP 工具 vault_put、vault_get。探活用 Redis PING，端口为示例值。",
+  "control": {
+    "start": {
+      "script": "./ops/start.ps1",
+      "args": [],
+      "timeoutMs": 30000
+    },
+    "stop": {
+      "script": "./ops/stop.ps1",
+      "timeoutMs": 15000
+    },
+    "restart": true
+  }
+}

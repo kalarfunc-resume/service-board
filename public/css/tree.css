@@ -1,0 +1,194 @@
+/* ===== tree —— 右键菜单 + 依赖树与横梁 =====
+ * 来源：原 public/style.css 第 232-401 行
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ */
+
+/* ---------- 右键菜单 ---------- */
+.ctxmenu {
+  position: fixed;
+  z-index: 95;
+  min-width: 172px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+.ctxmenu[hidden] { display: none; }
+.ctxmenu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.ctxmenu button:hover { background: var(--panel-2); }
+.ctxmenu button[data-active="1"] { color: var(--accent); }
+.ctxmenu button[data-active="1"]::after { content: "✓"; margin-left: auto; }
+
+/* ---------- 服务编排图 ---------- */
+/* 依赖树顶部：焦点是谁 + 全景开关。默认只看焦点节点的上下游，勾上才摊开整棵树 */
+.tree-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+}
+.tree-bar .tree-focus b { color: var(--text); font-weight: 600; }
+.tree-bar .tree-tip { margin-left: auto; color: #5c6875; font-size: 11.5px; }
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+.switch input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.switch:hover { color: var(--text); }
+
+.org {
+  padding: 18px 8px 8px;
+  overflow-x: auto;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(88, 166, 255, 0.06), transparent 60%),
+    var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.org-root,
+.org-children {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 树比容器宽时，居中会往左溢出且滚不到——改成 max-content + margin auto，
+   宽了就从头开始横向滚动，不再被裁掉最左一列 */
+.org-root { width: max-content; margin: 0 auto; }
+.org-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 10px;
+}
+.org-children {
+  position: relative;
+  padding-top: 26px;
+  margin: 0 10px;
+}
+.org-children::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 26px;
+  border-left: 1px solid var(--wire);
+}
+.org-children > .org-node {
+  position: relative;
+  padding: 26px 12px 0;
+}
+.org-children > .org-node::before,
+.org-children > .org-node::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  height: 26px;
+}
+/* 左半横梁 */
+.org-children > .org-node::before {
+  right: 50%;
+  width: 50%;
+  border-top: 1px solid var(--wire);
+}
+/* 右半横梁 + 中心竖线 */
+.org-children > .org-node::after {
+  left: 50%;
+  width: 50%;
+  border-top: 1px solid var(--wire);
+  border-left: 1px solid var(--wire);
+}
+.org-children > .org-node:first-child::before { display: none; }
+.org-children > .org-node:last-child::after { border-top: none; }
+.org-children > .org-node:only-child::before { display: none; }
+.org-children > .org-node:only-child::after {
+  left: 50%;
+  width: 0;
+  border-top: none;
+}
+
+.svc {
+  position: relative;         /* 卡片本体作定位上下文 */
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 148px;
+  min-height: 40px;
+  padding: 8px 8px 8px 16px;  /* 右侧只留 8px：扳手与展开竖条同处右缘槽位，hover 时竖条盖在扳手上 */
+  background: linear-gradient(180deg, #1d242f, #171d26);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.svc:hover { transform: translateY(-2px); border-color: #3a4553; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.38); }
+/* 根节点同宽留白：右缘只留 8px，和子节点保持同一条视觉节奏 */
+.svc[data-depth="0"] { padding: 11px 8px 11px 22px; font-size: 13.5px; }
+.svc[data-depth="2"] { min-width: 132px; }
+/* 状态的读法与分层图一致（见 arch.css）：浅绿=正常、黄=异常、灰=离线、
+   灰实线=待加载、灰虚线=规划中，线型和状态点是同一套（规划中虚线，其余实线） */
+.svc.status-ready,
+.svc.status-standby { border-color: rgba(126, 231, 135, 0.45); box-shadow: 0 0 18px rgba(126, 231, 135, 0.12); }
+.svc.status-warming { border-color: rgba(88, 166, 255, 0.45); }
+.svc.status-idle, .svc.status-stopped, .svc.status-unknown {
+  border-style: solid;
+  border-color: rgba(125, 133, 144, 0.5);
+}
+.svc.status-offline { border-style: solid; border-color: rgba(110, 118, 129, 0.55); color: #9aa3ad; }
+.svc.status-error {
+  border-color: rgba(242, 204, 96, 0.55);
+  outline: 1px solid rgba(242, 204, 96, 0.55);
+  outline-offset: 1px;
+  animation: card-alert 1.2s ease-in-out infinite;
+}
+.svc.status-planned {
+  border-style: dashed;
+  border-color: rgba(139, 148, 158, 0.5);
+  color: var(--muted);
+  background: transparent;
+}
+/* 剪枝视图的焦点节点：一圈 accent 描边，明确"它就是中心，上下是它的上下游" */
+.svc.svc--focus {
+  border-color: rgba(88, 166, 255, 0.8);
+  box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.25), 0 10px 24px rgba(0, 0, 0, 0.36);
+}
+
+.hint { margin: 10px 0 0; color: var(--muted); font-size: 12px; }

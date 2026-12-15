@@ -1,0 +1,225 @@
+/* ===== logs —— 聚合日志页 =====
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ *
+ * 版面分三段：顶栏（等级筛选）/ 工具条（服务标签 + 行数 + 暂停）/ 日志区。
+ * 日志区吃满剩余高度、自己滚：暂停后要在里面随意上下翻，放在页面级滚动里会跟
+ * 工具条一起被卷走。等级解析配置面板在 logrule.css。
+ */
+
+.logs-page { display: flex; flex-direction: column; height: 100vh; }
+/* 宽度不设上限：横向余量全给正文，省得一屏里大半是空白 */
+.logs-page .logs-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  padding: 16px 24px 14px;
+}
+
+/* ---------- 工具条 ---------- */
+.log-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.tab:hover { border-color: #3a4553; color: var(--text); }
+.tab.active { border-color: #2a5fb0; background: rgba(31, 111, 235, 0.16); color: #cfe2ff; }
+
+/* 二级条目条（分类下的服务/模型）：跟着一级走，但字号和内边距小一号，
+   靠"位置 + 尺寸"表达层级，不再造一套新控件 */
+.tabs--sub { margin-bottom: 8px; }
+.tabs--sub .tab { padding: 4px 10px; font-size: 12px; border-radius: 7px; }
+
+.log-tools { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 12.5px; }
+.log-tools select {
+  margin-left: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0f141b;
+  color: var(--text);
+  font-family: inherit;
+}
+.checkbox { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
+/* 暂停中：按钮自己变色，别的地方不用再提示第二遍 */
+.log-pause[aria-pressed="true"] {
+  border-color: rgba(210, 153, 34, 0.55);
+  background: rgba(210, 153, 34, 0.14);
+  color: #e3b341;
+}
+
+/* ---------- 源切换条（一个服务挂多个日志文件时才出现） ---------- */
+.src-strip { display: flex; flex: 0 0 auto; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.src-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.src-chip:hover { border-color: #3a4553; color: var(--text); }
+.src-chip.is-active { border-color: #2a5fb0; background: rgba(31, 111, 235, 0.16); color: #cfe2ff; }
+
+/* ---------- 解析开关 + 规则配置齿轮（行数左侧） ---------- */
+.log-switch { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.log-switch input:checked + span { color: var(--text); }
+/* 齿轮只放图标：文字留给"解析"，两个按钮挤在一行里容易看成一件事 */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  line-height: 0;
+}
+.icon-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.icon-btn:hover svg { stroke: var(--text); }
+
+/* ---------- 原始行（解析关掉） ---------- */
+/* 不解析就别留解析的痕迹：没有等级徽标、没有时间列、不加等级色条，一列到底 */
+.log-row--raw .log-text { color: #b9c4d0; }
+
+/* ---------- 分组页签（一个源按规则拆开） ---------- */
+/* 与源切换条同形，但用青色调区分：上面那排是"文件"，这排是"从同一份文件里分出来的类" */
+.group-strip { margin-top: -2px; }
+.group-strip .src-chip { font-variant-numeric: tabular-nums; }
+.group-strip .src-chip.is-active {
+  border-color: #1f6f7a;
+  background: rgba(63, 190, 200, 0.16);
+  color: #9fe6ec;
+}
+
+/* ---------- 暂停提示条 ---------- */
+.log-notice {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgba(210, 153, 34, 0.42);
+  border-radius: 9px;
+  background: rgba(210, 153, 34, 0.1);
+  color: #e3b341;
+  font-size: 12px;
+}
+.log-notice > [data-role="notice-text"] { flex: 1 1 auto; }
+.log-notice-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.log-notice-close:hover { background: rgba(227, 179, 65, 0.16); }
+
+/* ---------- 日志区 ---------- */
+.log-view {
+  flex: 1 1 auto;
+  min-height: 160px;
+  padding: 8px 0;
+  /* 只竖向滚：正文超宽时在 .log-text 里软折行，横向不该出现滚动条 */
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #080b10;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+  line-height: 1.62;
+}
+/* 一行 = 元信息（服务名/等级/时间）+ 正文。正文折行后仍落在自己的列里，
+   自然与首行正文左对齐（悬挂缩进）；元信息只出现一次，不会跟着每一段重复。
+   baseline 让"贴住首行"而不是垂直居中，折行多时元信息仍在第一行上。 */
+.log-row { display: flex; align-items: baseline; gap: 10px; padding: 0 12px 0 14px; }
+.log-row:hover { background: rgba(255, 255, 255, 0.035); }
+/* 危险等级在行首补一道色条：扫整屏时不用逐行读级别字样 */
+.log-row.is-warn { box-shadow: inset 2px 0 0 rgba(210, 153, 34, 0.62); }
+.log-row.is-error { box-shadow: inset 2px 0 0 rgba(248, 81, 73, 0.68); }
+.log-row.is-fatal { box-shadow: inset 2px 0 0 var(--err); background: rgba(248, 81, 73, 0.06); }
+
+/* 服务名标签：只聚合视图有，单服务视图不重复显示。
+   定宽而不是按内容撑开——宽度一变，后面的时间/正文就跟着左右跳，扫行会断。
+   148px 是按最长的一条「Qwen3-4B-Instruct-2507」留的，别按最短的服务名收窄。 */
+.log-tag {
+  flex: 0 0 148px;
+  overflow: hidden;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: rgba(88, 166, 255, 0.1);
+  color: #8fb6e8;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  text-align: center;
+  white-space: nowrap;
+}
+.log-lv { flex: 0 0 46px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; white-space: nowrap; }
+/* 时间一律「2026-10-28 23:04:18,199」全量显示（含毫秒），列宽按这个最长形态钉死：
+   定宽既保证正文起点不左右跳，也不用再猜"这行是今天的还是昨天的" */
+.log-time { flex: 0 0 172px; color: #5c6875; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 正文吃掉剩余宽度，超宽就软折行：continuation 行落在 .log-text 自己的列里，
+   所以和首行正文左对齐，不会跑到服务名/等级/时间下面去（元信息也不重复）。
+   min-width:0 必须给，否则 flex 项的自动最小宽度按最长单词算，会顶出横向滚动条。 */
+.log-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lvl-debug .log-lv { color: #6b7684; }
+.lvl-info .log-lv { color: #8b949e; }
+.lvl-warn .log-lv { color: #e3b341; }
+.lvl-error .log-lv { color: #ff7b72; }
+.lvl-fatal .log-lv { color: #ff9d97; }
+.lvl-debug .log-text { color: #93a1b1; }
+.lvl-info .log-text { color: #c9d5e1; }
+.lvl-warn .log-text { color: #e0c98a; }
+.lvl-error .log-text { color: #f0aaa5; }
+.lvl-fatal .log-text { color: #ffb3ae; }
+
+.log-hint { margin: 0; padding: 2px 14px; color: var(--muted); }
+.log-path { margin: 8px 0 0; color: #5c6875; font-size: 11.5px; word-break: break-all; }
+.log-tip { margin: 4px 0 0; color: #4d5865; font-size: 11px; }
+.empty { color: var(--muted); }
+
+/* 顶栏的等级选择（原来的"服务"下拉挪成了标签栏，这里只剩等级） */
+.log-pick { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.log-pick select {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+}

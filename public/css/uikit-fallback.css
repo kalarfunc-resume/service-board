@@ -1,0 +1,35 @@
+/* ===== uikit-fallback —— UIKit 未就绪时的兜底样式 =====
+ * UIKit（/uikit/index.js）没启动或还在路上时，页面里写好的 ui-* 元素是"未升级的自定义标签"
+ * （display:inline、无任何样式）。这里只兜住两类会造成观感问题的：
+ *   1. ui-modal / ui-drawer：未升级时不能把对话框内容铺进页面 —— 直接隐藏，
+ *      UIKit 就绪后组件 sync() 的内联 display 优先级更高，不受本规则影响；
+ *   2. ui-button：给个和旧版 .btn 接近的最小外观，避免首帧出现无样式裸文字。
+ * UIKit 正常加载后本文件基本不生效（组件自带样式在后头登记）。新增 ui-* 兜底请写在这里，
+ * 不要塞进 controls.css / card.css 等业务样式。
+ */
+ui-modal,
+ui-drawer {
+  display: none;
+}
+
+/* 只在**未升级**时生效：:defined 表示 customElements 已注册该元素。
+ * 不带 :not(:defined) 的话，UIKit 升级后这层边框/背景仍然挂在宿主上，
+ * 与组件内部的 button.ui-btn 各画一层 —— 就是页面上那些"框里套框"。 */
+ui-button:not(:defined) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--line, #30363d);
+  border-radius: 6px;
+  background: var(--panel, #21262d);
+  color: var(--text, #e6edf3);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+ui-button[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}

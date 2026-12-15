@@ -1,0 +1,62 @@
+<%#
+  左侧导航：三个一级菜单（服务治理 / 研发资产 / 安全审计），二级项由路由传 active 决定高亮。
+  active: 'arch' | 'registry' | 'logs' | 'assets' | 'assetsSkills' | 'assetsMcp' | 'events' | 'deps'
+  分组口径：服务治理 = 看"服务本身"（架构健康图 / 服务注册 / 聚合日志）；
+           研发资产 = 看"编译期与能力资产"（开发资产 / Skills / MCP）；
+           安全审计 = 看"发生过什么 + 依赖了什么"（操作事件流 / 依赖清单）。
+  lite：打包生成的阉割版面板（config/board.json 的 lite 段）——
+       只显示本包迁移的服务，隐藏「服务注册 / 依赖清单」这类平台级入口。
+  新增页面时：这里加一条 nav-item，对应路由 render 时传 active。
+%>
+<%
+  var liteMode = typeof lite !== 'undefined' && lite;
+  var brandText = liteMode && lite.appName ? lite.appName : '服务集群';
+%>
+<aside class="sidenav<%= liteMode ? ' sidenav--lite' : '' %>">
+  <a class="sidenav-brand" href="/">
+    <span class="logo"><svg ui-name="grid" size="16" aria-hidden="true"></svg></span>
+    <span class="sidenav-title"><%= brandText %></span>
+  </a>
+
+  <nav class="sidenav-nav">
+    <p class="nav-group">服务治理</p>
+    <a class="nav-item<%= active === 'arch' ? ' is-active' : '' %>" href="/">
+      <svg class="nav-icon" ui-name="activity" size="16" aria-hidden="true"></svg><span class="nav-text">架构健康图</span>
+    </a>
+    <% if (!liteMode) { %>
+      <a class="nav-item<%= active === 'registry' ? ' is-active' : '' %>" href="/registry">
+        <svg class="nav-icon" ui-name="box" size="16" aria-hidden="true"></svg><span class="nav-text">服务注册</span>
+      </a>
+    <% } %>
+    <a class="nav-item<%= active === 'logs' ? ' is-active' : '' %>" href="/logs">
+      <svg class="nav-icon" ui-name="logs" size="16" aria-hidden="true"></svg><span class="nav-text">聚合日志</span>
+    </a>
+
+    <% if (!liteMode) { %>
+      <p class="nav-group">研发资产</p>
+      <a class="nav-item<%= active === 'assets' ? ' is-active' : '' %>" href="/assets">
+        <svg class="nav-icon" ui-name="folder" size="16" aria-hidden="true"></svg><span class="nav-text">开发资产</span>
+      </a>
+      <a class="nav-item<%= active === 'assetsSkills' ? ' is-active' : '' %>" href="/assets/skills">
+        <svg class="nav-icon" ui-name="sparkles" size="16" aria-hidden="true"></svg><span class="nav-text">Skills</span>
+      </a>
+      <a class="nav-item<%= active === 'assetsMcp' ? ' is-active' : '' %>" href="/assets/mcp">
+        <svg class="nav-icon" ui-name="plug" size="16" aria-hidden="true"></svg><span class="nav-text">MCP</span>
+      </a>
+    <% } %>
+
+    <p class="nav-group">安全审计</p>
+    <a class="nav-item<%= active === 'events' ? ' is-active' : '' %>" href="/events">
+      <svg class="nav-icon" ui-name="flow" size="16" aria-hidden="true"></svg><span class="nav-text">操作事件流</span>
+    </a>
+    <% if (!liteMode) { %>
+      <a class="nav-item<%= active === 'deps' ? ' is-active' : '' %>" href="/deps">
+        <svg class="nav-icon" ui-name="git-branch" size="16" aria-hidden="true"></svg><span class="nav-text">依赖清单</span>
+      </a>
+    <% } %>
+  </nav>
+
+  <p class="sidenav-foot">
+    <% if (liteMode) { %>迁移应用 · v<%= lite.version || '—' %><% } else { %>构建 <%= assetV %><% } %>
+  </p>
+</aside>

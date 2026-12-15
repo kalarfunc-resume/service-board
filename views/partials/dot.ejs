@@ -1,0 +1,13 @@
+<%# 左侧状态灯：静止时是状态点；鼠标移到卡片上时，灯的位置就地变成启停按钮（覆盖在灯上），
+   所以启动/停止不再占右侧操作区的宽度，节点能更窄。 %>
+<%# 结构必须与 public/js/arch.js 的 dotHtml() 一致：首屏走这里，之后由前端重建。 %>
+<span class="dot-wrap">
+  <span class="dot status-<%= item.status %>" data-role="dot"></span>
+  <% if (item.canStart && !item.online && !item.planned) { %>
+    <span class="dot-act" role="button" tabindex="0" data-quick="start" data-id="<%= item.id %>"
+          data-name="<%= item.name %>" title="启动 <%= item.name %>"><svg ui-name="play" size="10" aria-hidden="true"></svg></span>
+  <% } else if (item.canStop && item.online && !item.planned) { %>
+    <span class="dot-act quick-stop" role="button" tabindex="0" data-quick="stop" data-id="<%= item.id %>"
+          data-name="<%= item.name %>" title="停止 <%= item.name %>"><svg ui-name="square" size="10" aria-hidden="true"></svg></span>
+  <% } %>
+</span>

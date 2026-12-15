@@ -1,0 +1,36 @@
+{
+  "discovered": {
+    "mcp": {
+      "server": "quill-index",
+      "transport": "stdio",
+      "command": "{{ENV_ROOT}}\\node\\node.exe",
+      "args": [
+        "{{PROJECTS_ROOT}}\\QuillIndex\\mcp\\server.js"
+      ],
+      "url": "",
+      "tools": [
+        "index_query",
+        "index_reindex"
+      ],
+      "hint": "演示模板：虚构索引服务的 MCP 工具清单。",
+      "note": "",
+      "sources": [
+        "mcp/tools.json"
+      ]
+    },
+    "skills": []
+  },
+  "ignore": {
+    "mcp": false,
+    "skills": []
+  },
+  "additional": {
+    "mcp": null,
+    "skills": []
+  },
+  "discoveredAt": "2026-12-15T00:00:00.000Z",
+  "sources": [
+    "projectsRoot"
+  ],
+  "projectsRoot": "{{PROJECTS_ROOT}}"
+}

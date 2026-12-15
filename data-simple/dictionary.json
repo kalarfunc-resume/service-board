@@ -1,0 +1,434 @@
+{
+  "version": 2,
+  "$doc": "状态与类型词表：状态语义、告警优先级、探活协议、各 kind 的默认层与可用探活。kinds[*].layer 是默认层、kinds[*].probes 是允许集合，两者是两个独立维度：kind 只提供默认值与可选项，layer / probeType 仍可在卡片里覆盖。前后端共用这一份，别在 JS/CSS 里各写一套。",
+  "statuses": {
+    "ready": {
+      "tone": "ok",
+      "rank": 0,
+      "text": "在线"
+    },
+    "standby": {
+      "tone": "ok",
+      "rank": 1,
+      "text": "在线 · 按需加载"
+    },
+    "idle": {
+      "tone": "wait",
+      "rank": 1,
+      "text": "待加载"
+    },
+    "warming": {
+      "tone": "wait",
+      "rank": 2,
+      "text": "加载中"
+    },
+    "stopped": {
+      "tone": "wait",
+      "rank": 3,
+      "text": "未拉起"
+    },
+    "planned": {
+      "tone": "muted",
+      "rank": 4,
+      "text": "规划中"
+    },
+    "unknown": {
+      "tone": "warn",
+      "rank": 5,
+      "text": "状态未知"
+    },
+    "error": {
+      "tone": "bad",
+      "rank": 6,
+      "text": "异常"
+    },
+    "offline": {
+      "tone": "bad",
+      "rank": 7,
+      "text": "未运行"
+    }
+  },
+  "probes": {
+    "http": {
+      "label": "HTTP 探活",
+      "template": "HTTP {path}",
+      "path": true,
+      "hint": "请求端口上的探活路径，有 JSON 才能判就绪",
+      "port": true
+    },
+    "tcp": {
+      "label": "TCP 连通",
+      "template": "TCP 连通",
+      "hint": "只验端口连通，没挂协议的服务用它兜底",
+      "port": true
+    },
+    "redis": {
+      "label": "Redis PING",
+      "template": "Redis · RESP PING",
+      "hint": "RESP PING 验明正身，无 HTTP 端点",
+      "port": true
+    },
+    "mysql": {
+      "label": "MySQL 握手",
+      "template": "MySQL · 协议握手",
+      "hint": "读协议版本，无 HTTP 端点",
+      "port": true
+    },
+    "postgres": {
+      "label": "PostgreSQL 握手",
+      "template": "PostgreSQL · SSLRequest",
+      "hint": "SSLRequest 校验，无 HTTP 端点",
+      "port": true
+    },
+    "wsl": {
+      "label": "WSL 采样",
+      "template": "WSL 采样",
+      "hint": "读虚拟机与 systemd 单元状态，不走端口",
+      "port": false
+    },
+    "node": {
+      "label": "Node 自检",
+      "template": "Node 自检",
+      "hint": "本进程 + netstat 对账，只用于平台自身",
+      "port": false
+    },
+    "adb": {
+      "label": "ADB 设备",
+      "template": "ADB 设备",
+      "hint": "adb devices 查手机 + dumpsys 查已装版本，不走端口",
+      "port": false
+    }
+  },
+  "kinds": {
+    "web": {
+      "label": "Web 应用",
+      "layer": "公共应用层",
+      "glyph": "▤",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 引擎就绪",
+        "idle": "在线 · 引擎待加载",
+        "warming": "在线 · 引擎预热中",
+        "error": "引擎异常",
+        "unknown": "状态未知",
+        "offline": "离线"
+      }
+    },
+    "gateway": {
+      "label": "能力网关",
+      "layer": "中间件",
+      "glyph": "◆",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "网关在线 · 模型已加载",
+        "standby": "网关在线 · 模型按需加载",
+        "idle": "网关在线 · 模型待加载",
+        "stopped": "网关在线 · worker 未拉起",
+        "error": "网关异常",
+        "unknown": "状态未知",
+        "offline": "网关离线"
+      }
+    },
+    "proxy": {
+      "label": "入口代理",
+      "layer": "基础设施",
+      "glyph": "⇢",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "入口在线 · 分流可用",
+        "error": "入口异常",
+        "unknown": "状态未知",
+        "offline": "入口未运行"
+      }
+    },
+    "data": {
+      "label": "数据服务",
+      "layer": "服务层",
+      "glyph": "▦",
+      "probes": [
+        "http",
+        "postgres",
+        "mysql",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 存储就绪",
+        "idle": "在线 · 存储未就绪",
+        "error": "数据服务异常",
+        "unknown": "状态未知",
+        "offline": "离线"
+      }
+    },
+    "cache": {
+      "label": "缓存 / 键值存储",
+      "layer": "基础设施",
+      "glyph": "▩",
+      "probes": [
+        "redis",
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 可读写",
+        "idle": "在线 · 未就绪",
+        "error": "缓存异常",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "mq": {
+      "label": "事件总线",
+      "layer": "中间件",
+      "glyph": "⇄",
+      "probes": [
+        "redis",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 总线就绪",
+        "idle": "在线 · 无消费者",
+        "stopped": "未拉起",
+        "error": "总线异常",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "notify": {
+      "label": "通知服务",
+      "layer": "公共应用层",
+      "glyph": "✉",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 通道就绪",
+        "idle": "在线 · 未配置通道",
+        "stopped": "未拉起",
+        "error": "发送失败",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "app": {
+      "label": "家庭应用",
+      "layer": "公共应用层",
+      "glyph": "▧",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线",
+        "idle": "在线 · 待初始化",
+        "warming": "启动中",
+        "stopped": "未拉起",
+        "error": "应用异常",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "ability": {
+      "label": "能力服务",
+      "layer": "服务层",
+      "glyph": "◇",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 服务就绪",
+        "idle": "在线 · 待就绪",
+        "warming": "处理中",
+        "stopped": "未拉起",
+        "error": "服务异常",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "library": {
+      "label": "公共库",
+      "glyph": "❖",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "文档站在线",
+        "idle": "在线 · 文档站待响应",
+        "warming": "文档站启动中",
+        "stopped": "文档站未拉起",
+        "error": "文档站异常",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "llm": {
+      "label": "大模型",
+      "layer": "基础设施",
+      "glyph": "◉",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 模型已加载",
+        "idle": "在线 · 无可用模型",
+        "warming": "模型加载中",
+        "error": "推理异常",
+        "unknown": "状态未知",
+        "offline": "未启动"
+      }
+    },
+    "worker": {
+      "label": "推理 worker",
+      "layer": "基础设施",
+      "glyph": "◍",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "已就绪",
+        "idle": "待加载（按需）",
+        "warming": "模型加载中",
+        "error": "推理异常",
+        "unknown": "状态未知",
+        "offline": "未启动"
+      }
+    },
+    "model": {
+      "label": "模型实例",
+      "layer": "基础设施",
+      "domain": "模型服务",
+      "glyph": "◈",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 模型已加载",
+        "idle": "待加载（按需）",
+        "warming": "模型加载中",
+        "error": "推理异常",
+        "unknown": "状态未知",
+        "offline": "未启动"
+      }
+    },
+    "image": {
+      "label": "图像生成",
+      "layer": "基础设施",
+      "domain": "模型服务",
+      "glyph": "▨",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 空闲",
+        "standby": "在线 · 按需加载",
+        "idle": "在线 · 排队中",
+        "warming": "渲染中",
+        "error": "渲染异常",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "video": {
+      "label": "视频生成",
+      "layer": "基础设施",
+      "domain": "模型服务",
+      "glyph": "▷",
+      "probes": [
+        "http",
+        "tcp"
+      ],
+      "text": {
+        "ready": "在线 · 空闲",
+        "standby": "在线 · 按需加载",
+        "idle": "在线 · 排队中",
+        "warming": "生成中",
+        "error": "生成异常",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "env": {
+      "label": "运行环境",
+      "layer": "基础设施",
+      "glyph": "▣",
+      "probes": [
+        "wsl"
+      ],
+      "text": {
+        "ready": "运行中 · 内部服务常驻",
+        "idle": "运行中 · 内部服务未启动",
+        "error": "运行环境异常",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "node": {
+      "label": "Node 服务器",
+      "layer": "基础设施",
+      "glyph": "⬢",
+      "probes": [
+        "node"
+      ],
+      "text": {
+        "ready": "运行中 · 端口监听正常",
+        "idle": "进程在线 · 端口未监听",
+        "error": "端口被其他进程占用",
+        "unknown": "状态未知",
+        "offline": "未运行"
+      }
+    },
+    "client": {
+      "label": "手机端应用",
+      "layer": "公共应用层",
+      "glyph": "◱",
+      "probes": [
+        "adb"
+      ],
+      "text": {
+        "ready": "手机在线 · 应用已安装",
+        "idle": "手机在线 · 应用未安装",
+        "warming": "安装中",
+        "error": "检查失败",
+        "unknown": "状态未知",
+        "offline": "手机未连接"
+      }
+    }
+  },
+  "tones": {
+    "ok": {
+      "label": "正常",
+      "css": "ready"
+    },
+    "wait": {
+      "label": "过渡",
+      "css": "idle"
+    },
+    "muted": {
+      "label": "未启用",
+      "css": "planned"
+    },
+    "warn": {
+      "label": "待确认",
+      "css": "unknown"
+    },
+    "bad": {
+      "label": "故障",
+      "css": "offline"
+    }
+  }
+}

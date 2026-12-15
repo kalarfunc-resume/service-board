@@ -1,0 +1,109 @@
+/* ===== controls —— 按钮、弹窗、Toast =====
+ * 来源：原 public/style.css 第 755-837 行
+ * 加载顺序即层叠顺序，见 views/partials/styles.ejs。
+ */
+
+/* ---------- 按钮 ---------- */
+.btn {
+  padding: 6px 12px;
+  border: 1px solid #2a5fb0;
+  border-radius: 8px;
+  background: #1f6feb;
+  color: #fff;
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition: filter 0.15s ease, background 0.15s ease;
+}
+.btn:hover { filter: brightness(1.12); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; filter: none; }
+
+/* 长动作（重启 / 启动 / 停止）进行中：按钮里转个小圈。
+   只变灰 + 改文案不够——一次重启是 stop→start，几十秒到一分半，
+   看不出"还在动"就会被反复点，于是叠出第二条命令。 */
+.btn .spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+/* 转圈是"还在跑"的唯一线索，prefers-reduced-motion 下放慢而不是停掉 */
+@media (prefers-reduced-motion: reduce) {
+  .btn .spinner { animation-duration: 2.4s; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.btn.ghost { background: transparent; border-color: var(--line); color: var(--text); }
+.btn.ghost:hover { border-color: #3a4553; background: var(--panel-2); }
+
+/* 顶栏批量操作：三个按钮合成一个控件，分隔线代替双重边框 */
+.btn-group { display: inline-flex; }
+.btn-group .btn {
+  border-radius: 0;
+  border-right-width: 0;
+}
+.btn-group .btn:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+.btn-group .btn:last-child {
+  border-right-width: 1px;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+.btn-group .btn:hover { position: relative; z-index: 1; }
+
+/* ---------- 弹窗 ---------- */
+.modal { position: fixed; inset: 0; display: grid; place-items: center; z-index: 80; }
+.modal[hidden] { display: none; }
+.modal-mask { position: absolute; inset: 0; background: rgba(2, 6, 12, 0.7); backdrop-filter: blur(2px); }
+.modal-body {
+  position: relative;
+  width: min(440px, 92vw);
+  padding: 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+.modal-body h3 { font-size: 15px; margin-bottom: 14px; }
+.cfg-form { display: flex; flex-direction: column; gap: 12px; }
+.cfg-field { display: flex; flex-direction: column; gap: 5px; }
+.cfg-field label { color: var(--muted); font-size: 12px; }
+.cfg-field input {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f141b;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+}
+.cfg-field input:focus { outline: 2px solid rgba(88, 166, 255, 0.35); border-color: var(--accent); }
+.cfg-field small { color: #5c6875; font-size: 11px; word-break: break-all; }
+.modal-body .hint { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translateX(-50%);
+  z-index: 90;
+  max-width: min(720px, 90vw);
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #1b222c;
+  color: var(--text);
+  font-size: 13px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.toast[hidden] { display: none; }
+.toast.ok { border-color: rgba(63, 185, 80, 0.5); }
+.toast.err { border-color: rgba(248, 81, 73, 0.5); }

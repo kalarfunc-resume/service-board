@@ -1,0 +1,95 @@
+/*
+  详情抽屉：计划任务卡片。
+  与 MCP 块同一层级（服务之外的事实），所以沿用同一套「浅色分隔 + 小标题」的节奏，
+  区别只在：任务有明确的"成/败/未注册"三态，状态点比文字更快被看见。
+*/
+.detail-tasks {
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.tasks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tasks-count {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 11px;
+  color: var(--muted, #8b93a3);
+}
+
+.task-list {
+  display: grid;
+  gap: 8px;
+}
+
+.task-item {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid transparent;
+}
+
+.task-item.tone-ok { border-left-color: var(--ok, #3ecf8e); }
+.task-item.tone-warn { border-left-color: var(--warn, #f2b34b); }
+.task-item.tone-unknown { border-left-color: rgba(255, 255, 255, 0.18); }
+
+.task-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.task-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.task-label {
+  font-size: 13px;
+  color: var(--text, #e6e9ef);
+}
+
+.task-id {
+  font-family: var(--mono, ui-monospace, Consolas, monospace);
+  font-size: 11px;
+  color: var(--muted, #8b93a3);
+}
+
+.task-state {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.task-state.tone-ok { color: var(--ok, #3ecf8e); background: rgba(62, 207, 142, 0.12); }
+.task-state.tone-warn { color: var(--warn, #f2b34b); background: rgba(242, 179, 75, 0.12); }
+.task-state.tone-unknown { color: var(--muted, #8b93a3); }
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted, #8b93a3);
+}
+
+.task-hint {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--muted, #8b93a3);
+}

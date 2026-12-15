@@ -1,0 +1,54 @@
+{
+  "id": "ZephyrLoom",
+  "order": 1,
+  "name": "岚织台",
+  "kind": "web",
+  "layer": "聚合层",
+  "domain": "协同入口",
+  "host": "127.0.0.1",
+  "port": {
+    "value": 41017,
+    "label": "演示端口（真实值只在本地 data/）"
+  },
+  "healthPath": "/health",
+  "webPath": "/",
+  "dependsOn": [
+    "CobaltLedger",
+    "TideRelay"
+  ],
+  "requires": [],
+  "related": [],
+  "dependencyFiles": [
+    {
+      "ecosystem": "npm",
+      "file": "./package.json",
+      "label": "零第三方依赖（演示）"
+    }
+  ],
+  "logs": [
+    {
+      "label": "访问日志",
+      "path": "{{PROJECTS_ROOT}}\\ZephyrLoom\\logs\\access.log"
+    },
+    {
+      "label": "运行日志",
+      "path": "{{PROJECTS_ROOT}}\\ZephyrLoom\\logs\\info.log"
+    }
+  ],
+  "workDir": "./ZephyrLoom",
+  "installPath": "演示工程 {{PROJECTS_ROOT}}\\ZephyrLoom（虚构项目，仅用于公开仓库展示）",
+  "startHint": ".\\ops\\start.ps1",
+  "desc": "聚合层演示节点：把钴页簿的账目摘要与潮讯枢的事件流并成一屏。HTTP 接口 /api/zephyr/overview、/api/zephyr/focus、/api/zephyr/trace；MCP 工具 loom_overview、loom_focus、loom_trace。端口为示例值，真实值只在本地 data/。",
+  "control": {
+    "start": {
+      "script": "./ops/start.ps1",
+      "args": [],
+      "timeoutMs": 30000
+    },
+    "stop": {
+      "script": "./ops/stop.ps1",
+      "timeoutMs": 15000
+    },
+    "restart": true
+  }
+}

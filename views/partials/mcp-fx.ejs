@@ -1,0 +1,15 @@
+<%# MCP 动效层：悬停瞬间从右往左展开、把文本圈住的胶囊 + 停留后浮出的 MCP 说明。
+    两者都必须是卡片的直接子节点（绝对定位）：胶囊要横跨文字区，说明要锚在卡片左下。
+    结构与 public/js/arch.js 的 mcpFxHtml() 必须一致：首屏走这里，之后由前端重建。 %>
+<% if (item.mcp) { %>
+  <% var mcpTools = item.mcp.tools || []; %>
+  <span class="mcp-ring" aria-hidden="true"></span>
+  <span class="mcp-tip" aria-hidden="true">
+    <span class="mcp-tip-head"><b>MCP 能力</b><em><%= item.mcp.transport || 'stdio' %><% if (item.mcp.server) { %> · <%= item.mcp.server %><% } %></em></span>
+    <span class="mcp-tip-row"><i>接入</i><code><%= item.mcp.endpoint || '—' %></code></span>
+    <span class="mcp-tip-row"><i>工具 <%= mcpTools.length %></i><span class="mcp-tip-tools"><% if (!mcpTools.length) { %>未登记工具清单<% } else { %><% mcpTools.slice(0, 8).forEach(function (tool) { %><code class="mcp-tip-tool"><%= tool %></code><% }); %><% if (mcpTools.length > 8) { %><span class="mcp-tip-more">+<%= mcpTools.length - 8 %></span><% } %><% } %></span></span>
+    <% if (item.mcp.hint) { %><span class="mcp-tip-row"><i>怎么用</i><span><%= item.mcp.hint %></span></span><% } %>
+    <% if (item.mcp.note) { %><span class="mcp-tip-row"><i>前置</i><span><%= item.mcp.note %></span></span><% } %>
+    <span class="mcp-tip-foot">点卡片看完整接入信息</span>
+  </span>
+<% } %>

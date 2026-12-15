@@ -1,0 +1,44 @@
+{
+  "id": "TideRelay",
+  "order": 3,
+  "name": "潮讯枢",
+  "kind": "data",
+  "layer": "服务层",
+  "domain": "业务中台",
+  "host": "127.0.0.1",
+  "port": {
+    "value": 43651,
+    "label": "演示端口（真实值只在本地 data/）"
+  },
+  "healthPath": "/health",
+  "webPath": "/",
+  "dependsOn": [
+    "QuillIndex",
+    "MossVault"
+  ],
+  "requires": [],
+  "related": [],
+  "dependencyFiles": [],
+  "logs": [
+    {
+      "label": "运行日志",
+      "path": "{{PROJECTS_ROOT}}\\TideRelay\\logs\\relay.log"
+    }
+  ],
+  "workDir": "./TideRelay",
+  "installPath": "演示工程 {{PROJECTS_ROOT}}\\TideRelay（虚构项目，仅用于公开仓库展示）",
+  "startHint": ".\\ops\\start.ps1",
+  "desc": "服务层演示节点：发布、消费、回放三段事件流。HTTP 接口 /api/tide/publish、/api/tide/consume、/api/tide/replay；MCP 工具 relay_publish、relay_consume、relay_replay。同时依赖苇索引与苔匣，用来展示同一节点的多分叉依赖。",
+  "control": {
+    "start": {
+      "script": "./ops/start.ps1",
+      "args": [],
+      "timeoutMs": 30000
+    },
+    "stop": {
+      "script": "./ops/stop.ps1",
+      "timeoutMs": 15000
+    },
+    "restart": true
+  }
+}
